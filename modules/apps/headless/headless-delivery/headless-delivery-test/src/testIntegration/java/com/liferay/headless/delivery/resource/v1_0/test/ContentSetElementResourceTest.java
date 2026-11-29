@@ -13,6 +13,8 @@ import com.liferay.asset.list.constants.AssetListEntryTypeConstants;
 import com.liferay.asset.list.model.AssetListEntry;
 import com.liferay.asset.list.service.AssetListEntryAudienceEntryRelLocalService;
 import com.liferay.asset.list.service.AssetListEntryLocalServiceUtil;
+import com.liferay.audiences.model.AudiencesEntry;
+import com.liferay.audiences.service.AudiencesEntryLocalService;
 import com.liferay.blogs.model.BlogsEntry;
 import com.liferay.blogs.test.util.BlogsTestUtil;
 import com.liferay.headless.delivery.client.dto.v1_0.ContentSetElement;
@@ -95,7 +97,9 @@ public class ContentSetElementResourceTest
 			new long[] {_getAssetEntryId(_blogsEntry1)},
 			SegmentsEntryConstants.ID_DEFAULT, _serviceContext);
 
-		_audienceEntryERC1 = RandomTestUtil.randomString();
+		AudiencesEntry audiencesEntry1 = _addAudiencesEntry();
+
+		_audienceEntryERC1 = audiencesEntry1.getExternalReferenceCode();
 
 		_assetListEntryAudienceEntryRelLocalService.
 			addAssetListEntryAudienceEntryRel(
@@ -110,7 +114,9 @@ public class ContentSetElementResourceTest
 			new long[] {_getAssetEntryId(_blogsEntry2)}, _audienceEntryERC1,
 			_serviceContext);
 
-		_audienceEntryERC2 = RandomTestUtil.randomString();
+		AudiencesEntry audiencesEntry2 = _addAudiencesEntry();
+
+		_audienceEntryERC2 = audiencesEntry2.getExternalReferenceCode();
 
 		_assetListEntryAudienceEntryRelLocalService.
 			addAssetListEntryAudienceEntryRel(
@@ -341,6 +347,13 @@ public class ContentSetElementResourceTest
 		return TestAssetEntryInfoCollectionProvider.class.getName();
 	}
 
+	private AudiencesEntry _addAudiencesEntry() throws Exception {
+		return _audiencesEntryLocalService.addAudiencesEntry(
+			RandomTestUtil.randomString(), TestPropsValues.getUserId(),
+			"{\"conjunction\": \"AND\", \"rules\": []}",
+			RandomTestUtil.randomString(), new String[0]);
+	}
+
 	private BlogsEntry _addBlogsEntry() throws Exception {
 		return BlogsTestUtil.addEntry(
 			TestPropsValues.getUserId(), RandomTestUtil.randomString(),
@@ -467,7 +480,9 @@ public class ContentSetElementResourceTest
 	private void _testGetAssetLibraryContentSetByKeyContentSetElementsPageWithAudienceExternalReferenceCodes()
 		throws Exception {
 
-		String audienceEntryERC = RandomTestUtil.randomString();
+		AudiencesEntry audiencesEntry = _addAudiencesEntry();
+
+		String audienceEntryERC = audiencesEntry.getExternalReferenceCode();
 
 		AssetListEntry assetListEntry = _addDepotAssetListEntry(
 			audienceEntryERC);
@@ -485,7 +500,9 @@ public class ContentSetElementResourceTest
 	private void _testGetAssetLibraryContentSetByUuidContentSetElementsPageWithAudienceExternalReferenceCodes()
 		throws Exception {
 
-		String audienceEntryERC = RandomTestUtil.randomString();
+		AudiencesEntry audiencesEntry = _addAudiencesEntry();
+
+		String audienceEntryERC = audiencesEntry.getExternalReferenceCode();
 
 		AssetListEntry assetListEntry = _addDepotAssetListEntry(
 			audienceEntryERC);
@@ -619,6 +636,9 @@ public class ContentSetElementResourceTest
 	@Inject
 	private AssetListEntryAudienceEntryRelLocalService
 		_assetListEntryAudienceEntryRelLocalService;
+
+	@Inject
+	private AudiencesEntryLocalService _audiencesEntryLocalService;
 
 	private String _audienceEntryERC1;
 	private String _audienceEntryERC2;
