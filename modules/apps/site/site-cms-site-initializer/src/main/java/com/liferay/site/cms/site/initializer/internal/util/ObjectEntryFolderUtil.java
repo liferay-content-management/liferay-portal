@@ -9,6 +9,7 @@ import com.liferay.depot.model.DepotEntry;
 import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.util.DLAppHelperThreadLocal;
 import com.liferay.object.constants.ObjectEntryFolderConstants;
+import com.liferay.object.entry.folder.subscription.util.ObjectEntryFolderSubscriptionUtil;
 import com.liferay.object.entry.folder.util.ObjectEntryFolderThreadLocal;
 import com.liferay.object.field.attachment.AttachmentManager;
 import com.liferay.object.model.ObjectDefinition;
@@ -16,18 +17,32 @@ import com.liferay.object.model.ObjectEntryFolder;
 import com.liferay.object.service.ObjectDefinitionLocalServiceUtil;
 import com.liferay.object.service.ObjectEntryFolderLocalServiceUtil;
 import com.liferay.petra.lang.SafeCloseable;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.Repository;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermissionRegistryUtil;
 import com.liferay.portal.kernel.service.RepositoryLocalServiceUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.TempFileEntryUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
+import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.repository.temporaryrepository.TemporaryFileEntryRepository;
+import com.liferay.subscription.service.SubscriptionLocalServiceUtil;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -70,6 +85,95 @@ public class ObjectEntryFolderUtil {
 				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_FILES,
 				depotEntry);
 		}
+	}
+
+	public static Map<String, Object> getSubscriptionProps(
+		HttpServletRequest httpServletRequest,
+		ObjectEntryFolder objectEntryFolder) {
+
+		ThemeDisplay themeDisplay =
+			(ThemeDisplay)httpServletRequest.getAttribute(
+				WebKeys.THEME_DISPLAY);
+
+		if ((objectEntryFolder == null) ||
+			!FeatureFlagManagerUtil.isEnabled(
+				themeDisplay.getCompanyId(), "LPD-103654")) {
+
+			return HashMapBuilder.<String, Object>put(
+				"hasSubscribePermission", false
+			).put(
+				"isSubscribed", false
+			).put(
+				"subscribedToParentFolder", false
+			).put(
+				"subscribeURL", () -> null
+			).build();
+		}
+
+		boolean subscribed = SubscriptionLocalServiceUtil.isSubscribed(
+			themeDisplay.getCompanyId(), themeDisplay.getUserId(),
+			ObjectEntryFolder.class.getName(),
+			objectEntryFolder.getObjectEntryFolderId());
+
+		return HashMapBuilder.<String, Object>put(
+			"hasSubscribePermission",
+			() -> {
+				ModelResourcePermission<ObjectEntryFolder>
+					modelResourcePermission =
+						ModelResourcePermissionRegistryUtil.
+							getModelResourcePermission(
+								ObjectEntryFolder.class.getName());
+
+				if (modelResourcePermission == null) {
+					return false;
+				}
+
+				try {
+					return modelResourcePermission.contains(
+						themeDisplay.getPermissionChecker(), objectEntryFolder,
+						ActionKeys.SUBSCRIBE);
+				}
+				catch (PortalException portalException) {
+					if (_log.isDebugEnabled()) {
+						_log.debug(portalException);
+					}
+
+					return false;
+				}
+			}
+		).put(
+			"isSubscribed", subscribed
+		).put(
+			"subscribedToParentFolder",
+			() -> {
+				if (subscribed) {
+					return false;
+				}
+
+				try {
+					return ObjectEntryFolderSubscriptionUtil.
+						isSubscribedToObjectEntryFolder(
+							themeDisplay.getCompanyId(),
+							objectEntryFolder.getGroupId(),
+							objectEntryFolder.getObjectEntryFolderId(),
+							themeDisplay.getUserId());
+				}
+				catch (PortalException portalException) {
+					if (_log.isDebugEnabled()) {
+						_log.debug(portalException);
+					}
+
+					return false;
+				}
+			}
+		).put(
+			"subscribeURL",
+			StringBundler.concat(
+				themeDisplay.getPortalURL(), themeDisplay.getPathMain(),
+				GroupConstants.CMS_FRIENDLY_URL,
+				"/subscribe_folder?objectEntryFolderId=",
+				objectEntryFolder.getObjectEntryFolderId())
+		).build();
 	}
 
 	private static void _addObjectEntryFolder(
@@ -164,5 +268,8 @@ public class ObjectEntryFolderUtil {
 				objectEntryFolder);
 		}
 	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		ObjectEntryFolderUtil.class);
 
 }
