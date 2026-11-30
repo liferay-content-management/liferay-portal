@@ -21,14 +21,20 @@ import com.liferay.portal.kernel.feature.flag.constants.FeatureFlagConstants;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.ResourceConstants;
+import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
+import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.GroupLocalService;
+import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -194,6 +200,8 @@ public class ViewFolderSectionDisplayContextTest
 
 		// Not subscribed
 
+		Assert.assertEquals(
+			Boolean.TRUE, additionalProps.get("hasSubscribePermission"));
 		Assert.assertEquals(Boolean.FALSE, additionalProps.get("isSubscribed"));
 		Assert.assertEquals(
 			Boolean.FALSE, additionalProps.get("subscribedToParentFolder"));
@@ -231,6 +239,33 @@ public class ViewFolderSectionDisplayContextTest
 		Assert.assertEquals(
 			Boolean.TRUE, additionalProps.get("subscribedToParentFolder"));
 
+		// Without the subscribe permission
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+		User user = UserTestUtil.addUser();
+
+		_userLocalService.addRoleUser(role.getRoleId(), user);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			objectEntryFolder.getCompanyId(), ObjectEntryFolder.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(objectEntryFolder.getObjectEntryFolderId()),
+			role.getRoleId(), new String[0]);
+
+		PermissionChecker permissionChecker =
+			PermissionCheckerFactoryUtil.create(user);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, permissionChecker)) {
+
+			additionalProps = _getAdditionalProps(
+				getMockHttpServletRequest(objectEntryFolder, user));
+
+			Assert.assertEquals(
+				Boolean.FALSE, additionalProps.get("hasSubscribePermission"));
+			Assert.assertNotNull(additionalProps.get("subscribeURL"));
+		}
+
 		// Without the feature flag
 
 		try (PropsTemporarySwapper propsTemporarySwapper =
@@ -241,6 +276,8 @@ public class ViewFolderSectionDisplayContextTest
 			additionalProps = _getAdditionalProps(
 				getMockHttpServletRequest(objectEntryFolder));
 
+			Assert.assertEquals(
+				Boolean.FALSE, additionalProps.get("hasSubscribePermission"));
 			Assert.assertEquals(
 				Boolean.FALSE, additionalProps.get("isSubscribed"));
 			Assert.assertEquals(
@@ -599,6 +636,9 @@ public class ViewFolderSectionDisplayContextTest
 
 	@Inject
 	private ObjectEntryFolderLocalService _objectEntryFolderLocalService;
+
+	@Inject
+	private ResourcePermissionLocalService _resourcePermissionLocalService;
 
 	private ServiceRegistration<CMSStructureObjectFolderContributor>
 		_serviceRegistration;
