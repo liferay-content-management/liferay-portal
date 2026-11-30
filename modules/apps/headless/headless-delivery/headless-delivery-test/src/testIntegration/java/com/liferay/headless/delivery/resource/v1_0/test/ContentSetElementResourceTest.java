@@ -637,11 +637,12 @@ public class ContentSetElementResourceTest
 	private AssetListEntryAudienceEntryRelLocalService
 		_assetListEntryAudienceEntryRelLocalService;
 
+	private String _audienceEntryERC1;
+	private String _audienceEntryERC2;
+
 	@Inject
 	private AudiencesEntryLocalService _audiencesEntryLocalService;
 
-	private String _audienceEntryERC1;
-	private String _audienceEntryERC2;
 	private BlogsEntry _blogsEntry1;
 	private BlogsEntry _blogsEntry2;
 	private BlogsEntry _blogsEntry3;
