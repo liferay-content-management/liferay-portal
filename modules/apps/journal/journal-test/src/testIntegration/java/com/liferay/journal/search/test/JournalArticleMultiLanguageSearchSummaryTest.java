@@ -28,6 +28,7 @@ import com.liferay.portal.kernel.search.highlight.HighlightUtil;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -106,6 +107,16 @@ public class JournalArticleMultiLanguageSearchSummaryTest {
 		_userSearchFixture.tearDown();
 
 		PermissionThreadLocal.setPermissionChecker(_permissionChecker);
+
+		for (Group group : _groups) {
+			try {
+				_groupLocalService.deleteGroup(group.getGroupId());
+			}
+			catch (Exception exception) {
+				throw new AssertionError(
+					"Unable to delete group " + group.getGroupId(), exception);
+			}
+		}
 	}
 
 	@Test
@@ -440,6 +451,9 @@ public class JournalArticleMultiLanguageSearchSummaryTest {
 	protected JournalArticleLocalService journalArticleLocalService;
 
 	private Group _group;
+
+	@Inject
+	private GroupLocalService _groupLocalService;
 
 	@DeleteAfterTestRun
 	private List<Group> _groups;
