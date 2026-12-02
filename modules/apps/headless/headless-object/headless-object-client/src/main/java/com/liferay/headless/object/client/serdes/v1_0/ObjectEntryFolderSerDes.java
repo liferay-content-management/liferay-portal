@@ -143,6 +143,21 @@ public class ObjectEntryFolderSerDes {
 			sb.append(objectEntryFolder.getId());
 		}
 
+		if (objectEntryFolder.
+				getInheritedSubscriptionObjectEntryFolderBrief() != null) {
+
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"inheritedSubscriptionObjectEntryFolderBrief\": ");
+
+			sb.append(
+				String.valueOf(
+					objectEntryFolder.
+						getInheritedSubscriptionObjectEntryFolderBrief()));
+		}
+
 		if (objectEntryFolder.getLabel() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -320,6 +335,16 @@ public class ObjectEntryFolderSerDes {
 			sb.append(String.valueOf(objectEntryFolder.getStatus()));
 		}
 
+		if (objectEntryFolder.getSubscribed() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"subscribed\": ");
+
+			sb.append(objectEntryFolder.getSubscribed());
+		}
+
 		if (objectEntryFolder.getSystemProperties() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -437,6 +462,19 @@ public class ObjectEntryFolderSerDes {
 		}
 		else {
 			map.put("id", String.valueOf(objectEntryFolder.getId()));
+		}
+
+		if (objectEntryFolder.
+				getInheritedSubscriptionObjectEntryFolderBrief() == null) {
+
+			map.put("inheritedSubscriptionObjectEntryFolderBrief", null);
+		}
+		else {
+			map.put(
+				"inheritedSubscriptionObjectEntryFolderBrief",
+				String.valueOf(
+					objectEntryFolder.
+						getInheritedSubscriptionObjectEntryFolderBrief()));
 		}
 
 		if (objectEntryFolder.getLabel() == null) {
@@ -563,6 +601,15 @@ public class ObjectEntryFolderSerDes {
 			map.put("status", String.valueOf(objectEntryFolder.getStatus()));
 		}
 
+		if (objectEntryFolder.getSubscribed() == null) {
+			map.put("subscribed", null);
+		}
+		else {
+			map.put(
+				"subscribed",
+				String.valueOf(objectEntryFolder.getSubscribed()));
+		}
+
 		if (objectEntryFolder.getSystemProperties() == null) {
 			map.put("systemProperties", null);
 		}
@@ -629,6 +676,12 @@ public class ObjectEntryFolderSerDes {
 			else if (Objects.equals(jsonParserFieldName, "id")) {
 				return false;
 			}
+			else if (Objects.equals(
+						jsonParserFieldName,
+						"inheritedSubscriptionObjectEntryFolderBrief")) {
+
+				return false;
+			}
 			else if (Objects.equals(jsonParserFieldName, "label")) {
 				return false;
 			}
@@ -680,6 +733,9 @@ public class ObjectEntryFolderSerDes {
 				return false;
 			}
 			else if (Objects.equals(jsonParserFieldName, "status")) {
+				return false;
+			}
+			else if (Objects.equals(jsonParserFieldName, "subscribed")) {
 				return false;
 			}
 			else if (Objects.equals(jsonParserFieldName, "systemProperties")) {
@@ -742,6 +798,17 @@ public class ObjectEntryFolderSerDes {
 				if (jsonParserFieldValue != null) {
 					objectEntryFolder.setId(
 						Long.valueOf((String)jsonParserFieldValue));
+				}
+			}
+			else if (Objects.equals(
+						jsonParserFieldName,
+						"inheritedSubscriptionObjectEntryFolderBrief")) {
+
+				if (jsonParserFieldValue != null) {
+					objectEntryFolder.
+						setInheritedSubscriptionObjectEntryFolderBrief(
+							ParentObjectEntryFolderBriefSerDes.toDTO(
+								(String)jsonParserFieldValue));
 				}
 			}
 			else if (Objects.equals(jsonParserFieldName, "label")) {
@@ -854,6 +921,12 @@ public class ObjectEntryFolderSerDes {
 						StatusSerDes.toDTO((String)jsonParserFieldValue));
 				}
 			}
+			else if (Objects.equals(jsonParserFieldName, "subscribed")) {
+				if (jsonParserFieldValue != null) {
+					objectEntryFolder.setSubscribed(
+						(Boolean)jsonParserFieldValue);
+				}
+			}
 			else if (Objects.equals(jsonParserFieldName, "systemProperties")) {
 				if (jsonParserFieldValue != null) {
 					objectEntryFolder.setSystemProperties(
@@ -960,4 +1033,4 @@ public class ObjectEntryFolderSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-603353424
+// LIFERAY-REST-BUILDER-HASH:925920657
