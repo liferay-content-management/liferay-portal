@@ -113,23 +113,35 @@ public class ViewHomeRecentAssetsFilesSectionDisplayContextTest
 			"info-circle-open", "show-details", "Show Details", null,
 			fdsActionDropdownItems.get(6));
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
-			"automatic-translate", "translate", "Translate", "get",
+			"bell-on", "subscribe", "Subscribe", null,
+			HashMapBuilder.<String, Object>put(
+				"entryClassName", ObjectEntryFolder.class.getName()
+			).build(),
 			fdsActionDropdownItems.get(7));
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
-			"download", "download", "Download", "get",
+			"bell-off", "unsubscribe", "Unsubscribe", null,
+			HashMapBuilder.<String, Object>put(
+				"entryClassName", ObjectEntryFolder.class.getName()
+			).build(),
 			fdsActionDropdownItems.get(8));
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
-			"time", "expire", "Expire", "post", fdsActionDropdownItems.get(9));
-		assertUpdateDatesFDSActionDropdownItem(fdsActionDropdownItems.get(10));
+			"automatic-translate", "translate", "Translate", "get",
+			fdsActionDropdownItems.get(9));
+		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
+			"download", "download", "Download", "get",
+			fdsActionDropdownItems.get(10));
+		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
+			"time", "expire", "Expire", "post", fdsActionDropdownItems.get(11));
+		assertUpdateDatesFDSActionDropdownItem(fdsActionDropdownItems.get(12));
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
 			"date-time", "version-history", "View History", "get",
-			fdsActionDropdownItems.get(11));
+			fdsActionDropdownItems.get(13));
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
 			"move-folder", "move", "Move", null,
-			fdsActionDropdownItems.get(12));
+			fdsActionDropdownItems.get(14));
 
 		FDSActionDropdownItem copyFDSActionDropdownItem =
-			fdsActionDropdownItems.get(13);
+			fdsActionDropdownItems.get(15);
 
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
 			"copy", "copy-menu", "Copy", null, "contextual", null,
@@ -150,15 +162,15 @@ public class ViewHomeRecentAssetsFilesSectionDisplayContextTest
 
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
 			"upload", "export-for-translation", "Export for Translation", null,
-			fdsActionDropdownItems.get(14));
+			fdsActionDropdownItems.get(16));
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
 			"download", "import-translation", "Import Translation", null,
-			fdsActionDropdownItems.get(15));
+			fdsActionDropdownItems.get(17));
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
-			"share", "share", "Share", "get", fdsActionDropdownItems.get(16));
+			"share", "share", "Share", "get", fdsActionDropdownItems.get(18));
 
 		FDSActionDropdownItem permissionsFDSActionDropdownItem =
-			fdsActionDropdownItems.get(17);
+			fdsActionDropdownItems.get(19);
 
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
 			"password-policies", "permissions-menu", "Permissions", null,
@@ -195,10 +207,10 @@ public class ViewHomeRecentAssetsFilesSectionDisplayContextTest
 			permissionsFDSActionDropdownItems.size());
 
 		FrontendDataSetTestUtil.assertFDSActionDropdownItem(
-			"trash", "delete", "Delete", null, fdsActionDropdownItems.get(18));
+			"trash", "delete", "Delete", null, fdsActionDropdownItems.get(20));
 
 		Assert.assertEquals(
-			fdsActionDropdownItems.toString(), 19,
+			fdsActionDropdownItems.toString(), 21,
 			fdsActionDropdownItems.size());
 	}
 
