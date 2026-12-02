@@ -742,6 +742,32 @@ public class SectionDisplayContextUtil {
 			).build(
 				"show-details"
 			),
+			FDSActionDropdownItemBuilder.setIcon(
+				"bell-on"
+			).setLabel(
+				LanguageUtil.get(httpServletRequest, "subscribe")
+			).setPermissionKey(
+				"subscribe"
+			).setVisibilityFilters(
+				HashMapBuilder.<String, Object>put(
+					"entryClassName", ObjectEntryFolder.class.getName()
+				).build()
+			).build(
+				"subscribe"
+			),
+			FDSActionDropdownItemBuilder.setIcon(
+				"bell-off"
+			).setLabel(
+				LanguageUtil.get(httpServletRequest, "unsubscribe")
+			).setPermissionKey(
+				"unsubscribe"
+			).setVisibilityFilters(
+				HashMapBuilder.<String, Object>put(
+					"entryClassName", ObjectEntryFolder.class.getName()
+				).build()
+			).build(
+				"unsubscribe"
+			),
 			FDSActionDropdownItemBuilder.setHref(
 				StringBundler.concat(
 					themeDisplay.getPortalURL(), themeDisplay.getPathMain(),

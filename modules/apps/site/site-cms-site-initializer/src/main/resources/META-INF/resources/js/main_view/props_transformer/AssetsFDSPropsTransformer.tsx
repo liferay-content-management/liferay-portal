@@ -58,6 +58,9 @@ import editImageAction, {isEditableImage} from './actions/editImageAction';
 import executeResetPermissionObjectBulkSelectionAction from './actions/executeResetPermissionObjectBulkSelectionAction';
 import expireEntriesBulkAction from './actions/expireEntriesBulkAction';
 import exportTranslationBulkAction from './actions/exportTranslationBulkAction';
+import folderSubscriptionAction, {
+	FolderSubscriptionActionId,
+} from './actions/folderSubscriptionAction';
 import openFolderItemSelectorAction from './actions/openFolderItemSelectorAction';
 import shareAction from './actions/shareAction';
 import {triggerAssetDownloadBulkAction} from './actions/triggerAssetDownloadBulkAction';
@@ -529,6 +532,19 @@ export default function AssetsFDSPropsTransformer({
 					target: 'event',
 				};
 			}
+			else if (action?.data?.id === 'unsubscribe') {
+				return {
+					...action,
+					data: {...action.data, permissionKey: undefined},
+					isDisabled: (item: any) => !item?.actions?.unsubscribe,
+					isVisible: (item: any) =>
+						Boolean(
+							item?.actions?.unsubscribe ||
+								item?.embedded
+									?.inheritedSubscriptionObjectEntryFolderBrief
+						),
+				};
+			}
 
 			return styleDeleteAction(action);
 		}),
@@ -607,6 +623,27 @@ export default function AssetsFDSPropsTransformer({
 				event?.preventDefault();
 
 				editImageAction(itemData, loadData);
+			}
+			else if (
+				action?.data?.id === 'subscribe' ||
+				action?.data?.id === 'unsubscribe'
+			) {
+				event?.preventDefault();
+
+				const actionId: FolderSubscriptionActionId = action.data.id;
+
+				const href = itemData.actions[actionId]?.href;
+
+				if (!href) {
+					return;
+				}
+
+				folderSubscriptionAction({
+					actionId,
+					folderTitle: getAssetTitle(itemData),
+					refreshData: loadData,
+					url: href,
+				});
 			}
 			else if (
 				action?.data?.id === 'default-permissions' ||
