@@ -6,17 +6,31 @@
 import '@testing-library/jest-dom';
 import {SidePanel} from '@clayui/core';
 import {cleanup, render, screen, within} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 
 import SpaceService from '../../../../src/main/resources/META-INF/resources/js/common/services/SpaceService';
 import {Space} from '../../../../src/main/resources/META-INF/resources/js/common/types/Space';
+import {FDS_EVENT_UPDATE_DISPLAY} from '../../../../src/main/resources/META-INF/resources/js/common/utils/constants';
 import AssetTypeInfoPanelContent from '../../../../src/main/resources/META-INF/resources/js/main_view/info_panel/AssetTypeInfoPanelContent';
 import ObjectEntryService from '../../../../src/main/resources/META-INF/resources/js/main_view/info_panel/services/ObjectEntryService';
+import {executeAsyncItemAction} from '../../../../src/main/resources/META-INF/resources/js/main_view/props_transformer/utils/executeAsyncItemAction';
 import {
 	CONTENT_OBJECT_ENTRY,
 	DOCUMENT_OBJECT_ENTRY,
 	FOLDER_OBJECT_ENTRY,
 } from './mocks';
+
+jest.mock(
+	'../../../../src/main/resources/META-INF/resources/js/main_view/props_transformer/utils/executeAsyncItemAction'
+);
+
+jest.mock('frontend-js-web', () => ({
+	...jest.requireActual('frontend-js-web'),
+	sub: jest.requireActual(
+		'../../../../../../frontend-js/frontend-js-web/src/main/resources/META-INF/resources/liferay/util/sub'
+	).default,
+}));
 
 const testObjectEntryData = {
 	data: {
@@ -390,6 +404,105 @@ describe('CMS Asset Type Info Panel', () => {
 		expect(
 			within(breadcrumb).getByRole('button', {name: 'content-folder'})
 		).toBeInTheDocument();
+	});
+
+	describe('folder subscription', () => {
+		const renderFolder = (folder: object) =>
+			render(
+				<SidePanel containerRef={{current: null}}>
+					<AssetTypeInfoPanelContent
+						additionalProps={{
+							...testAdditionalProps,
+							baseFolderViewURL: '/view-folder/',
+						}}
+						dataSetId="testDataSetId"
+						items={[folder] as any}
+					/>
+				</SidePanel>
+			);
+
+		it('subscribes to the folder and refreshes the data set', async () => {
+			const originalFire = global.Liferay.fire;
+
+			global.Liferay.fire = jest.fn();
+
+			try {
+				renderFolder({
+					...FOLDER_OBJECT_ENTRY,
+					actions: {
+						...FOLDER_OBJECT_ENTRY.actions,
+						subscribe: {href: '/subscribe', method: 'POST'},
+					},
+				});
+
+				await userEvent.click(
+					screen.getByRole('button', {name: 'subscribe'})
+				);
+
+				expect(executeAsyncItemAction).toHaveBeenCalledWith(
+					expect.objectContaining({
+						method: 'POST',
+						url: '/subscribe',
+					})
+				);
+
+				const [{refreshData}] = (executeAsyncItemAction as jest.Mock)
+					.mock.calls[0];
+
+				refreshData();
+
+				expect(global.Liferay.fire).toHaveBeenCalledWith(
+					FDS_EVENT_UPDATE_DISPLAY,
+					{id: 'testDataSetId'}
+				);
+			}
+			finally {
+				global.Liferay.fire = originalFire;
+			}
+		});
+
+		it('shows the unsubscribe button for a subscribed folder', () => {
+			renderFolder({
+				...FOLDER_OBJECT_ENTRY,
+				actions: {
+					...FOLDER_OBJECT_ENTRY.actions,
+					unsubscribe: {href: '/unsubscribe', method: 'POST'},
+				},
+			});
+
+			expect(
+				screen.getByRole('button', {name: 'unsubscribe'})
+			).toBeEnabled();
+
+			expect(
+				screen.queryByRole('button', {name: 'subscribe'})
+			).not.toBeInTheDocument();
+		});
+
+		it('disables the unsubscribe button for a folder with an inherited subscription', () => {
+			renderFolder({
+				...FOLDER_OBJECT_ENTRY,
+				embedded: {
+					...FOLDER_OBJECT_ENTRY.embedded,
+					inheritedSubscriptionObjectEntryFolderBrief: {
+						id: 1234,
+						title: 'Parent Folder',
+					},
+				},
+			});
+
+			expect(
+				screen.getByRole('button', {name: 'unsubscribe'})
+			).toBeDisabled();
+		});
+
+		it('renders no subscription button without subscription actions', () => {
+			renderFolder(FOLDER_OBJECT_ENTRY);
+
+			expect(
+				screen.queryByRole('button', {name: /subscribe/})
+			).not.toBeInTheDocument();
+		});
 	});
 
 	describe('user time zone', () => {
