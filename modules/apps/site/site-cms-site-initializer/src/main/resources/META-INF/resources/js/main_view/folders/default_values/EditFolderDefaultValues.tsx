@@ -87,10 +87,7 @@ const EditFolderDefaultValues: React.FC<EditFolderDefaultValuesProps> = ({
 	const handleSubmit = async (event?: FormEvent) => {
 		event?.preventDefault();
 
-		const folderNameError = validateFolderName(
-			values.name,
-			folderData.space
-		);
+		const folderNameError = validateFolderName(values.name);
 
 		const validationErrors: Errors = folderNameError
 			? {name: folderNameError}

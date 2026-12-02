@@ -177,10 +177,7 @@ const EditFolder: React.FC<EditFolderProps> = ({backURL, folderId}) => {
 			}
 		},
 		validate: (values) => {
-			const folderNameError = validateFolderName(
-				values.folderName,
-				values.folderSpace
-			);
+			const folderNameError = validateFolderName(values.folderName);
 
 			return folderNameError ? {folderName: folderNameError} : {};
 		},
@@ -306,7 +303,9 @@ export function getFolderNameValues(
 	return {
 		label: name[Liferay.ThemeDisplay.getLanguageId()] ?? '',
 		label_i18n: name,
-		title: name[getDefaultLanguageId(space)]!,
+		title:
+			name[getDefaultLanguageId(space)] ||
+			name[Liferay.ThemeDisplay.getDefaultLanguageId()]!,
 	};
 }
 
@@ -318,11 +317,8 @@ function getFormValues(folderData: FolderData) {
 	};
 }
 
-export function validateFolderName(
-	name: FolderName,
-	space: FolderData['space']
-) {
-	if (!name[getDefaultLanguageId(space)]?.trim()) {
+export function validateFolderName(name: FolderName) {
+	if (!name[Liferay.ThemeDisplay.getDefaultLanguageId()]?.trim()) {
 		return Liferay.Language.get('this-field-is-required');
 	}
 }
