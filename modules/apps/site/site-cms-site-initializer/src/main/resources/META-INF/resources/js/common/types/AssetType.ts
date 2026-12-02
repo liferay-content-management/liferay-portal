@@ -57,6 +57,10 @@ export interface IAssetObjectEntry {
 		[lang: string]: string;
 	};
 	id: number;
+	inheritedSubscriptionObjectEntryFolderBrief?: {
+		id: number;
+		title: string;
+	};
 	keywords: string[];
 	numberOfObjectEntries: number;
 	numberOfObjectEntryFolders: number;

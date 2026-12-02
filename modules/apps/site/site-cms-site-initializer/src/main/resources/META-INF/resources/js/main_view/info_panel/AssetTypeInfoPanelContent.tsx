@@ -20,6 +20,7 @@ import {getFileMimeTypeObjectDefinitionStickerValue} from '../props_transformer/
 import AssetTypeInfoPanelEmptyState from './AssetTypeInfoPanelEmptyState';
 import AssetTypeInfoPanelFilesView from './AssetTypeInfoPanelFilesView';
 import AssetTypeInfoPanelFolderView from './AssetTypeInfoPanelFolderView';
+import FolderSubscriptionButton from './components/FolderSubscriptionButton';
 import {getAssetType} from './util';
 import {ASSET_TYPE} from './util/constants';
 
@@ -81,6 +82,11 @@ const AssetTypeInfoPanelContent = ({
 
 	const type = getAssetType(asset);
 
+	const title =
+		asset?.title_i18n?.[Liferay.ThemeDisplay.getLanguageId()] ||
+		asset?.title ||
+		Liferay.Language.get('untitled-asset');
+
 	return (
 		<AssetTypeInfoPanelContext.Provider
 			value={
@@ -108,23 +114,29 @@ const AssetTypeInfoPanelContent = ({
 			}
 		>
 			<SidePanel.Header>
-				<SidePanel.Title>
-					<span className="inline-flex text-nowrap">
-						<ClaySticker className={stickerClassName}>
-							<ClayIcon symbol={stickerSymbol} />
-						</ClaySticker>
+				<div className="autofit-row">
+					<div className="autofit-col autofit-col-expand">
+						<SidePanel.Title>
+							<span className="inline-flex text-nowrap">
+								<ClaySticker className={stickerClassName}>
+									<ClayIcon symbol={stickerSymbol} />
+								</ClaySticker>
 
-						<span className="inline-item text-truncate-inline">
-							<h3 className="inline-item-after mb-0 text-truncate">
-								{asset?.title_i18n?.[
-									Liferay.ThemeDisplay.getLanguageId()
-								] ||
-									asset?.title ||
-									Liferay.Language.get('untitled-asset')}
-							</h3>
-						</span>
-					</span>
-				</SidePanel.Title>
+								<span className="inline-item text-truncate-inline">
+									<h3 className="inline-item-after mb-0 text-truncate">
+										{title}
+									</h3>
+								</span>
+							</span>
+						</SidePanel.Title>
+					</div>
+
+					{type === ASSET_TYPE.FOLDER ? (
+						<div className="autofit-col flex-row">
+							<FolderSubscriptionButton folderTitle={title} />
+						</div>
+					) : null}
+				</div>
 			</SidePanel.Header>
 
 			{type === ASSET_TYPE.FOLDER ? (
