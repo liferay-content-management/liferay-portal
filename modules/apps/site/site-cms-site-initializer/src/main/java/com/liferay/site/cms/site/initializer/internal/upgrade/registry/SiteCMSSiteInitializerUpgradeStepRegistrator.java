@@ -10,6 +10,7 @@ import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalServ
 import com.liferay.layout.page.template.service.LayoutPageTemplateStructureLocalService;
 import com.liferay.object.constants.ObjectDefinitionConstants;
 import com.liferay.object.rest.filter.factory.FilterFactory;
+import com.liferay.object.service.ObjectActionLocalService;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryFolderLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
@@ -38,6 +39,7 @@ import com.liferay.site.cms.site.initializer.internal.upgrade.v3_0_5.CMSSpaceAdm
 import com.liferay.site.cms.site.initializer.internal.upgrade.v3_0_6.CMSPlanningAndTasksPagesUpgradeProcess;
 import com.liferay.site.cms.site.initializer.internal.upgrade.v3_0_7.CMSCommentRatingsUpgradeProcess;
 import com.liferay.site.cms.site.initializer.internal.upgrade.v3_0_8.CMSPermissionsPageUpgradeProcess;
+import com.liferay.site.cms.site.initializer.internal.upgrade.v3_0_9.CMSObjectEntrySubscriptionUpgradeProcess;
 import com.liferay.site.navigation.service.SiteNavigationMenuItemLocalService;
 import com.liferay.site.navigation.service.SiteNavigationMenuLocalService;
 
@@ -136,6 +138,12 @@ public class SiteCMSSiteInitializerUpgradeStepRegistrator
 				_layoutPageTemplateStructureLocalService,
 				_resourcePermissionLocalService, _roleLocalService,
 				_segmentsExperienceLocalService, _userLocalService));
+
+		registry.register(
+			"3.0.8", "3.0.9",
+			new CMSObjectEntrySubscriptionUpgradeProcess(
+				_companyLocalService, _objectActionLocalService,
+				_objectDefinitionLocalService));
 	}
 
 	@Reference
@@ -165,6 +173,9 @@ public class SiteCMSSiteInitializerUpgradeStepRegistrator
 	@Reference
 	private LayoutPageTemplateStructureLocalService
 		_layoutPageTemplateStructureLocalService;
+
+	@Reference
+	private ObjectActionLocalService _objectActionLocalService;
 
 	@Reference
 	private ObjectDefinitionLocalService _objectDefinitionLocalService;
