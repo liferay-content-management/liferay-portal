@@ -366,6 +366,7 @@ export interface IFrontendDataSetProps {
 		listSection?: Array<IInternalRenderer>;
 		tableCell?: Array<TRenderer>;
 	};
+	defaultInfoPanelOpen?: boolean;
 	defaultSelectedItems?: any[];
 	emptyState?: IEmptyStateConfiguration;
 	enableInlineAddModeSetting?: {
