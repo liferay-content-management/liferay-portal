@@ -20,6 +20,30 @@ import java.util.List;
  */
 public class ObjectEntryFolderSubscriptionUtil {
 
+	public static ObjectEntryFolder fetchSubscribedAncestorObjectEntryFolder(
+			long companyId, ObjectEntryFolder objectEntryFolder, long userId)
+		throws PortalException {
+
+		ObjectEntryFolder subscribedAncestorObjectEntryFolder = null;
+
+		for (long ancestorObjectEntryFolderId :
+				objectEntryFolder.getAncestorObjectEntryFolderIds()) {
+
+			if (!SubscriptionLocalServiceUtil.isSubscribed(
+					companyId, userId, ObjectEntryFolder.class.getName(),
+					ancestorObjectEntryFolderId)) {
+
+				continue;
+			}
+
+			subscribedAncestorObjectEntryFolder =
+				ObjectEntryFolderLocalServiceUtil.fetchObjectEntryFolder(
+					ancestorObjectEntryFolderId);
+		}
+
+		return subscribedAncestorObjectEntryFolder;
+	}
+
 	public static boolean isSubscribedToObjectEntryFolder(
 			long companyId, long groupId, long objectEntryFolderId, long userId)
 		throws PortalException {

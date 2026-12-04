@@ -173,6 +173,36 @@ public class ObjectEntryFolder implements Cloneable, Serializable {
 
 	protected Long id;
 
+	public ParentObjectEntryFolderBrief
+		getInheritedSubscriptionObjectEntryFolderBrief() {
+
+		return inheritedSubscriptionObjectEntryFolderBrief;
+	}
+
+	public void setInheritedSubscriptionObjectEntryFolderBrief(
+		ParentObjectEntryFolderBrief
+			inheritedSubscriptionObjectEntryFolderBrief) {
+
+		this.inheritedSubscriptionObjectEntryFolderBrief =
+			inheritedSubscriptionObjectEntryFolderBrief;
+	}
+
+	public void setInheritedSubscriptionObjectEntryFolderBrief(
+		UnsafeSupplier<ParentObjectEntryFolderBrief, Exception>
+			inheritedSubscriptionObjectEntryFolderBriefUnsafeSupplier) {
+
+		try {
+			inheritedSubscriptionObjectEntryFolderBrief =
+				inheritedSubscriptionObjectEntryFolderBriefUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected ParentObjectEntryFolderBrief
+		inheritedSubscriptionObjectEntryFolderBrief;
+
 	public String getLabel() {
 		return label;
 	}
@@ -495,6 +525,27 @@ public class ObjectEntryFolder implements Cloneable, Serializable {
 
 	protected Status status;
 
+	public Boolean getSubscribed() {
+		return subscribed;
+	}
+
+	public void setSubscribed(Boolean subscribed) {
+		this.subscribed = subscribed;
+	}
+
+	public void setSubscribed(
+		UnsafeSupplier<Boolean, Exception> subscribedUnsafeSupplier) {
+
+		try {
+			subscribed = subscribedUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected Boolean subscribed;
+
 	public SystemProperties getSystemProperties() {
 		return systemProperties;
 	}
@@ -632,4 +683,4 @@ public class ObjectEntryFolder implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:2138765215
+// LIFERAY-REST-BUILDER-HASH:-1671647085

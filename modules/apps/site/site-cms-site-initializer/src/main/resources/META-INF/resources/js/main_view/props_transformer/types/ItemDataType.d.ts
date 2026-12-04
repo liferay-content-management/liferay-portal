@@ -16,6 +16,8 @@ interface ItemData {
 		'move-replace': Action;
 		replace: Action;
 		restore: Action;
+		subscribe: Action;
+		unsubscribe: Action;
 		update: Action;
 	};
 	embedded: {
@@ -32,6 +34,10 @@ interface ItemData {
 		externalReferenceCode: string;
 		file?: any;
 		id: number;
+		inheritedSubscriptionObjectEntryFolderBrief?: {
+			id: number;
+			title: string;
+		};
 		keywords?: string[];
 		objectEntryFolderExternalReferenceCode?: string;
 		objectEntryFolderId: number;
