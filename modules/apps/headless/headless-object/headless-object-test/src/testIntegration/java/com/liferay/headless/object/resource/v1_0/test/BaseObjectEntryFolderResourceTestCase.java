@@ -2269,6 +2269,20 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				continue;
 			}
 
+			if (Objects.equals(
+					"inheritedSubscriptionObjectEntryFolderBrief",
+					additionalAssertFieldName)) {
+
+				if (objectEntryFolder.
+						getInheritedSubscriptionObjectEntryFolderBrief() ==
+							null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
 			if (Objects.equals("label", additionalAssertFieldName)) {
 				if (objectEntryFolder.getLabel() == null) {
 					valid = false;
@@ -2392,6 +2406,14 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 
 			if (Objects.equals("status", additionalAssertFieldName)) {
 				if (objectEntryFolder.getStatus() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("subscribed", additionalAssertFieldName)) {
+				if (objectEntryFolder.getSubscribed() == null) {
 					valid = false;
 				}
 
@@ -2626,6 +2648,22 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				continue;
 			}
 
+			if (Objects.equals(
+					"inheritedSubscriptionObjectEntryFolderBrief",
+					additionalAssertFieldName)) {
+
+				if (!Objects.deepEquals(
+						objectEntryFolder1.
+							getInheritedSubscriptionObjectEntryFolderBrief(),
+						objectEntryFolder2.
+							getInheritedSubscriptionObjectEntryFolderBrief())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
 			if (Objects.equals("label", additionalAssertFieldName)) {
 				if (!Objects.deepEquals(
 						objectEntryFolder1.getLabel(),
@@ -2787,6 +2825,17 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				if (!Objects.deepEquals(
 						objectEntryFolder1.getStatus(),
 						objectEntryFolder2.getStatus())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("subscribed", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						objectEntryFolder1.getSubscribed(),
+						objectEntryFolder2.getSubscribed())) {
 
 					return false;
 				}
@@ -3100,6 +3149,13 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				"Invalid entity field " + entityFieldName);
 		}
 
+		if (entityFieldName.equals(
+				"inheritedSubscriptionObjectEntryFolderBrief")) {
+
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
 		if (entityFieldName.equals("label")) {
 			Object object = objectEntryFolder.getLabel();
 
@@ -3326,6 +3382,11 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				"Invalid entity field " + entityFieldName);
 		}
 
+		if (entityFieldName.equals("subscribed")) {
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
 		if (entityFieldName.equals("systemProperties")) {
 			throw new IllegalArgumentException(
 				"Invalid entity field " + entityFieldName);
@@ -3446,6 +3507,7 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				scopeId = RandomTestUtil.randomLong();
 				scopeKey = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
+				subscribed = RandomTestUtil.randomBoolean();
 				title = StringUtil.toLowerCase(RandomTestUtil.randomString());
 			}
 		};
@@ -3743,4 +3805,4 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 		_vulcanCRUDItemDelegateBuilderRegistry;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-959924411
+// LIFERAY-REST-BUILDER-HASH:1446351324
