@@ -110,7 +110,8 @@ const initialComments: Comment[] = [
 const renderComponent = (
 	addCommentURL = 'addCommentURL',
 	readOnly = false,
-	comments = initialComments
+	comments = initialComments,
+	emptyStateDescription?: string
 ) => {
 	const Component = () => {
 		const [currentComments, setCurrentComments] = useState(comments);
@@ -122,6 +123,7 @@ const renderComponent = (
 				deleteCommentURL="deleteCommentURL"
 				editCommentURL="editCommentURL"
 				editorConfig={{}}
+				emptyStateDescription={emptyStateDescription}
 				getCommentsURL="getCommentsURL"
 				onUpdateComments={setCurrentComments}
 				readOnly={readOnly}
@@ -161,6 +163,133 @@ describe('CommentsPanel', () => {
 			screen.queryByTitle('rate-this-as-good')
 		).not.toBeInTheDocument();
 		expect(screen.queryByTitle('rate-this-as-bad')).not.toBeInTheDocument();
+	});
+
+	it('tells that there are no comments with the description given by the caller', () => {
+		renderComponent('', true, [], 'Comments are closed.');
+
+		expect(
+			screen.getByText('there-are-no-comments-yet')
+		).toBeInTheDocument();
+		expect(screen.getByText('Comments are closed.')).toBeInTheDocument();
+	});
+
+	it('tells only that there are no comments when read only without a description', () => {
+		renderComponent('', true, []);
+
+		expect(
+			screen.getByText('there-are-no-comments-yet')
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText('you-do-not-have-permission-to-add-comments')
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText('Sorry, there are no results found')
+		).not.toBeInTheDocument();
+	});
+
+	it('tells that there are no comments without the permission message when comments can be added', () => {
+		renderComponent('addCommentURL', false, []);
+
+		expect(screen.getByText('add-comment')).toBeInTheDocument();
+		expect(
+			screen.getByText('there-are-no-comments-yet')
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText('you-do-not-have-permission-to-add-comments')
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText('Sorry, there are no results found')
+		).not.toBeInTheDocument();
+	});
+
+	it('does not tell that there are no comments when there are comments', () => {
+		renderComponent();
+
+		expect(screen.getByText('Parent comment')).toBeInTheDocument();
+		expect(
+			screen.queryByText('there-are-no-comments-yet')
+		).not.toBeInTheDocument();
+	});
+
+	it('does not tell that there are no comments while they are loading', async () => {
+		let resolveComments: (value: {data: Comment[]}) => void = () => {};
+
+		(CommentService.getComments as jest.Mock).mockReturnValue(
+			new Promise((resolve) => {
+				resolveComments = resolve;
+			})
+		);
+
+		render(
+			<CommentsPanel
+				addCommentURL="addCommentURL"
+				deleteCommentURL="deleteCommentURL"
+				editCommentURL="editCommentURL"
+				editorConfig={{}}
+				getCommentsURL="getCommentsURL"
+			/>
+		);
+
+		expect(
+			screen.queryByText('there-are-no-comments-yet')
+		).not.toBeInTheDocument();
+
+		resolveComments({data: []});
+
+		expect(
+			await screen.findByText('there-are-no-comments-yet')
+		).toBeInTheDocument();
+	});
+
+	it('does not tell that there are no comments when they cannot be loaded', async () => {
+		const error = 'Unexpected error loading the comments';
+
+		(CommentService.getComments as jest.Mock).mockResolvedValue({
+			data: null,
+			error,
+		});
+
+		render(
+			<CommentsPanel
+				addCommentURL="addCommentURL"
+				deleteCommentURL="deleteCommentURL"
+				editCommentURL="editCommentURL"
+				editorConfig={{}}
+				getCommentsURL="getCommentsURL"
+			/>
+		);
+
+		expect(await screen.findByText(error)).toBeInTheDocument();
+		expect(
+			screen.queryByText('there-are-no-comments-yet')
+		).not.toBeInTheDocument();
+
+		await closeToast();
+	});
+
+	it('tells that there are no comments after deleting the last one', async () => {
+		(CommentService.deleteComment as jest.Mock).mockResolvedValue({
+			data: {},
+		});
+
+		renderComponent('addCommentURL', false, [
+			{...initialComments[0], children: []},
+		]);
+
+		expect(
+			screen.queryByText('there-are-no-comments-yet')
+		).not.toBeInTheDocument();
+
+		await userEvent.click(screen.getByTitle('actions'));
+		await userEvent.click(screen.getByText('delete'));
+
+		expect(
+			await screen.findByText('there-are-no-comments-yet')
+		).toBeInTheDocument();
+		expect(screen.queryByText('Parent comment')).not.toBeInTheDocument();
+
+		await closeToast();
 	});
 
 	it('hides the edit action when the comment cannot be updated', async () => {
