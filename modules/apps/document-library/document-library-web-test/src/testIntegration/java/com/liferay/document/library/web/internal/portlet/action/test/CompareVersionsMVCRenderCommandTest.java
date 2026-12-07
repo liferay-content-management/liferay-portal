@@ -27,11 +27,15 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
 import jakarta.portlet.RenderRequest;
+
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -76,6 +80,8 @@ public class CompareVersionsMVCRenderCommandTest {
 				_getMockLiferayPortletRenderRequest(
 					fileEntry.getFileVersion(), fileEntry.getFileVersion()));
 		}
+
+		_testCompareVersionsWhenBothFileVersionsViewableWithRichTextFiles(user);
 	}
 
 	@Test
@@ -121,6 +127,25 @@ public class CompareVersionsMVCRenderCommandTest {
 			RandomTestUtil.randomBytes(), null, null, null, serviceContext);
 	}
 
+	private FileEntry _addRichTextFileEntry(String content, long userId)
+		throws Exception {
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				_group.getGroupId(), userId);
+
+		serviceContext.setAddGroupPermissions(true);
+		serviceContext.setAddGuestPermissions(true);
+
+		String fileName = RandomTestUtil.randomString() + ".rtf";
+
+		return _dlAppLocalService.addFileEntry(
+			null, userId, _group.getGroupId(), 0, fileName,
+			ContentTypes.TEXT_PLAIN, fileName, StringPool.BLANK,
+			StringPool.BLANK, StringPool.BLANK, content.getBytes(), null, null,
+			null, serviceContext);
+	}
+
 	private MockLiferayPortletRenderRequest _getMockLiferayPortletRenderRequest(
 		FileVersion sourceFileVersion, FileVersion targetFileVersion) {
 
@@ -135,6 +160,43 @@ public class CompareVersionsMVCRenderCommandTest {
 			String.valueOf(targetFileVersion.getFileVersionId()));
 
 		return mockLiferayPortletRenderRequest;
+	}
+
+	private void
+			_testCompareVersionsWhenBothFileVersionsViewableWithRichTextFiles(
+				User user)
+		throws Exception {
+
+		String sourceText = RandomTestUtil.randomString();
+
+		FileEntry sourceFileEntry = _addRichTextFileEntry(
+			"<b>" + sourceText + "</b>", user.getUserId());
+
+		String targetText = RandomTestUtil.randomString();
+
+		FileEntry targetFileEntry = _addRichTextFileEntry(
+			"<b>" + targetText + "</b>", user.getUserId());
+
+		MockLiferayPortletRenderRequest mockLiferayPortletRenderRequest =
+			_getMockLiferayPortletRenderRequest(
+				sourceFileEntry.getFileVersion(),
+				targetFileEntry.getFileVersion());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			ReflectionTestUtil.invoke(
+				_compareVersionsMVCRenderCommand, "_compareVersions",
+				new Class<?>[] {RenderRequest.class},
+				mockLiferayPortletRenderRequest);
+		}
+
+		String diffResults = Arrays.toString(
+			(List<?>[])mockLiferayPortletRenderRequest.getAttribute(
+				WebKeys.DIFF_RESULTS));
+
+		Assert.assertTrue(diffResults.contains("&lt;b&gt;"));
+		Assert.assertFalse(diffResults.contains("<b>"));
 	}
 
 	@Inject(filter = "mvc.command.name=/document_library/compare_versions")
