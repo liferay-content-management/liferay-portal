@@ -117,28 +117,21 @@ public class CompareVersionsMVCRenderCommand implements MVCRenderCommand {
 
 		String extension = fileVersion.getExtension();
 
-		if (extension.equals("css") || extension.equals("htm") ||
-			extension.equals("html") || extension.equals("js") ||
-			extension.equals("txt") || extension.equals("xml")) {
+		if (DocumentConversionUtil.isEnabled() &&
+			DocumentConversionUtil.isConvertBeforeCompare(extension)) {
 
-			String content = HtmlUtil.escape(StringUtil.read(inputStream));
+			String tempFileId = DLUtil.getTempFileId(
+				fileVersion.getFileEntryId(), fileVersion.getVersion());
 
-			inputStream = new UnsyncByteArrayInputStream(
-				content.getBytes(StandardCharsets.UTF_8));
+			inputStream = new FileInputStream(
+				DocumentConversionUtil.convert(
+					tempFileId, inputStream, extension, "txt"));
 		}
 
-		if (!DocumentConversionUtil.isEnabled() ||
-			!DocumentConversionUtil.isConvertBeforeCompare(extension)) {
+		String content = HtmlUtil.escape(StringUtil.read(inputStream));
 
-			return inputStream;
-		}
-
-		String tempFileId = DLUtil.getTempFileId(
-			fileVersion.getFileEntryId(), fileVersion.getVersion());
-
-		return new FileInputStream(
-			DocumentConversionUtil.convert(
-				tempFileId, inputStream, fileVersion.getExtension(), "txt"));
+		return new UnsyncByteArrayInputStream(
+			content.getBytes(StandardCharsets.UTF_8));
 	}
 
 	@Reference
