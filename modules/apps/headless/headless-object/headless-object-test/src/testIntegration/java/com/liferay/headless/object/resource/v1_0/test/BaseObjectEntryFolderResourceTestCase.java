@@ -2398,6 +2398,27 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				continue;
 			}
 
+			if (Objects.equals("subscribed", additionalAssertFieldName)) {
+				if (objectEntryFolder.getSubscribed() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"subscribedObjectEntryFolderBrief",
+					additionalAssertFieldName)) {
+
+				if (objectEntryFolder.getSubscribedObjectEntryFolderBrief() ==
+						null) {
+
+					valid = false;
+				}
+
+				continue;
+			}
+
 			if (Objects.equals("systemProperties", additionalAssertFieldName)) {
 				if (objectEntryFolder.getSystemProperties() == null) {
 					valid = false;
@@ -2787,6 +2808,33 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				if (!Objects.deepEquals(
 						objectEntryFolder1.getStatus(),
 						objectEntryFolder2.getStatus())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("subscribed", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						objectEntryFolder1.getSubscribed(),
+						objectEntryFolder2.getSubscribed())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals(
+					"subscribedObjectEntryFolderBrief",
+					additionalAssertFieldName)) {
+
+				if (!Objects.deepEquals(
+						objectEntryFolder1.
+							getSubscribedObjectEntryFolderBrief(),
+						objectEntryFolder2.
+							getSubscribedObjectEntryFolderBrief())) {
 
 					return false;
 				}
@@ -3326,6 +3374,16 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				"Invalid entity field " + entityFieldName);
 		}
 
+		if (entityFieldName.equals("subscribed")) {
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
+		if (entityFieldName.equals("subscribedObjectEntryFolderBrief")) {
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
 		if (entityFieldName.equals("systemProperties")) {
 			throw new IllegalArgumentException(
 				"Invalid entity field " + entityFieldName);
@@ -3446,6 +3504,7 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 				scopeId = RandomTestUtil.randomLong();
 				scopeKey = StringUtil.toLowerCase(
 					RandomTestUtil.randomString());
+				subscribed = RandomTestUtil.randomBoolean();
 				title = StringUtil.toLowerCase(RandomTestUtil.randomString());
 			}
 		};
@@ -3743,4 +3802,4 @@ public abstract class BaseObjectEntryFolderResourceTestCase {
 		_vulcanCRUDItemDelegateBuilderRegistry;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-959924411
+// LIFERAY-REST-BUILDER-HASH:534042986
