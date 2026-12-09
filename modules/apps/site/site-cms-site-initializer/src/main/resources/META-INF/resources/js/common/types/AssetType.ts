@@ -57,10 +57,6 @@ export interface IAssetObjectEntry {
 		[lang: string]: string;
 	};
 	id: number;
-	inheritedSubscriptionObjectEntryFolderBrief?: {
-		id: number;
-		title: string;
-	};
 	keywords: string[];
 	numberOfObjectEntries: number;
 	numberOfObjectEntryFolders: number;
@@ -77,6 +73,10 @@ export interface IAssetObjectEntry {
 		code: number;
 		label: AssetStatus;
 		label_i18n: string;
+	};
+	subscribedObjectEntryFolderBrief?: {
+		id: number;
+		title: string;
 	};
 	systemProperties: IAssetObjectDefinitionBrief & IAssetScope & IAssetVersion;
 	taxonomyCategoryBriefs: ITaxonomyCategoryBrief[];

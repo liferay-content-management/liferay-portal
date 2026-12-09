@@ -484,7 +484,7 @@ describe('CMS Asset Type Info Panel', () => {
 				...FOLDER_OBJECT_ENTRY,
 				embedded: {
 					...FOLDER_OBJECT_ENTRY.embedded,
-					inheritedSubscriptionObjectEntryFolderBrief: {
+					subscribedObjectEntryFolderBrief: {
 						id: 1234,
 						title: 'Parent Folder',
 					},

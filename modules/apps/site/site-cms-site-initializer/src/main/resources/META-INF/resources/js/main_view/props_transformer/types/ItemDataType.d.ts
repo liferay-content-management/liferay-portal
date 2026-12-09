@@ -34,16 +34,16 @@ interface ItemData {
 		externalReferenceCode: string;
 		file?: any;
 		id: number;
-		inheritedSubscriptionObjectEntryFolderBrief?: {
-			id: number;
-			title: string;
-		};
 		keywords?: string[];
 		objectEntryFolderExternalReferenceCode?: string;
 		objectEntryFolderId: number;
 		parentObjectEntryFolderExternalReferenceCode?: string;
 		reviewDate?: string;
 		scopeId: number;
+		subscribedObjectEntryFolderBrief?: {
+			id: number;
+			title: string;
+		};
 		systemProperties?: any;
 		title: string;
 		title_i18n: {[locale: string]: string};

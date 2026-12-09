@@ -540,8 +540,7 @@ export default function AssetsFDSPropsTransformer({
 					isVisible: (item: any) =>
 						Boolean(
 							item?.actions?.unsubscribe ||
-								item?.embedded
-									?.inheritedSubscriptionObjectEntryFolderBrief
+								item?.embedded?.subscribedObjectEntryFolderBrief
 						),
 				};
 			}

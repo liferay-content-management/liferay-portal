@@ -29,8 +29,7 @@ const BUTTON_PROPS: Record<
 const FolderSubscriptionButton = ({folderTitle}: {folderTitle: string}) => {
 	const {actions, asset, dataSetId} = useContext(AssetTypeInfoPanelContext);
 
-	const subscribedAncestorFolder =
-		asset.inheritedSubscriptionObjectEntryFolderBrief;
+	const subscribedAncestorFolder = asset.subscribedObjectEntryFolderBrief;
 
 	const actionId: FolderSubscriptionActionId =
 		actions.unsubscribe || subscribedAncestorFolder
