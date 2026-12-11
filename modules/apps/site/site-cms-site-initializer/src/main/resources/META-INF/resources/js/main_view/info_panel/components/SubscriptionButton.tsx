@@ -1,0 +1,122 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+import {ClayButtonWithIcon} from '@clayui/button';
+import {sub} from 'frontend-js-web';
+import React, {useContext, useState} from 'react';
+
+import {FDS_EVENT_UPDATE_DISPLAY} from '../../../common/utils/constants';
+import {getFormattedLabel} from '../../../common/utils/getFormattedText';
+import {executeAsyncItemAction} from '../../props_transformer/utils/executeAsyncItemAction';
+import {
+	AssetTypeInfoPanelContext,
+	IAssetTypeInfoPanelContext,
+} from '../context';
+import ObjectEntryService from '../services/ObjectEntryService';
+
+type Actions = IAssetTypeInfoPanelContext['actions'];
+
+const BUTTON_PROPS = {
+	subscribe: {
+		label: Liferay.Language.get('subscribe'),
+		successMessage: Liferay.Language.get(
+			'you-have-successfully-subscribed-to-x'
+		),
+		symbol: 'bell-on',
+	},
+	unsubscribe: {
+		label: Liferay.Language.get('unsubscribe'),
+		successMessage: Liferay.Language.get(
+			'you-have-successfully-unsubscribed-from-x'
+		),
+		symbol: 'bell-off',
+	},
+};
+
+const SubscriptionButton = ({title}: {title: string}) => {
+	const {actions: assetActions, dataSetId} = useContext(
+		AssetTypeInfoPanelContext
+	);
+
+	const [loading, setLoading] = useState(false);
+
+	const [reloadedActions, setReloadedActions] = useState<
+		Record<string, {actions: Actions; assetActions: Actions}>
+	>({});
+
+	const assetReloadedActions = reloadedActions[assetActions?.get?.href];
+
+	const actions =
+		assetReloadedActions?.assetActions === assetActions
+			? assetReloadedActions.actions
+			: assetActions;
+
+	const actionId = actions?.unsubscribe ? 'unsubscribe' : 'subscribe';
+
+	const action = actions?.[actionId];
+
+	if (!Liferay.FeatureFlags['LPD-103654'] || !action) {
+		return null;
+	}
+
+	const {label, successMessage, symbol} = BUTTON_PROPS[actionId];
+
+	return (
+		<ClayButtonWithIcon
+			aria-label={label}
+			borderless
+			className="lfr-portal-tooltip"
+			disabled={loading}
+			displayType="secondary"
+			monospaced
+			onClick={() => {
+				setLoading(true);
+
+				executeAsyncItemAction({
+					method: 'POST',
+					refreshData: async () => {
+						try {
+							const {data} =
+								await ObjectEntryService.getObjectEntry(
+									actions.get.href,
+									''
+								);
+
+							if (data?.actions) {
+								setReloadedActions(
+									(currentReloadedActions) => ({
+										...currentReloadedActions,
+										[assetActions.get.href]: {
+											actions: data.actions,
+											assetActions,
+										},
+									})
+								);
+							}
+
+							Liferay.fire(FDS_EVENT_UPDATE_DISPLAY, {
+								id: dataSetId,
+							});
+						}
+						finally {
+							setLoading(false);
+						}
+					},
+					setActionItemLoading: setLoading,
+					successMessage: sub(
+						successMessage,
+						getFormattedLabel(title)
+					),
+					url: action.href,
+				});
+			}}
+			size="sm"
+			symbol={symbol}
+			title={label}
+		/>
+	);
+};
+
+export default SubscriptionButton;
