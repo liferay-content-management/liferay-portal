@@ -1775,7 +1775,11 @@ public class WebServerServlet extends HttpServlet {
 
 		if (fileEntryModelResourcePermission.contains(
 				permissionChecker, fileVersion.getFileEntryId(),
-				ActionKeys.UPDATE)) {
+				ActionKeys.UPDATE) ||
+			((fileVersion.getStatus() == WorkflowConstants.STATUS_IN_TRASH) &&
+			 fileEntryModelResourcePermission.contains(
+				 permissionChecker, fileVersion.getFileEntryId(),
+				 ActionKeys.VIEW))) {
 
 			return;
 		}
