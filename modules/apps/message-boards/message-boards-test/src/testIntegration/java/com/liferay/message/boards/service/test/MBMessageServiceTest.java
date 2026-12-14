@@ -12,10 +12,13 @@ import com.liferay.message.boards.exception.NoSuchMessageException;
 import com.liferay.message.boards.exception.NoSuchThreadException;
 import com.liferay.message.boards.model.MBCategory;
 import com.liferay.message.boards.model.MBMessage;
+import com.liferay.message.boards.model.MBMessageDisplay;
+import com.liferay.message.boards.model.MBTreeWalker;
 import com.liferay.message.boards.service.MBBanLocalServiceUtil;
 import com.liferay.message.boards.service.MBCategoryServiceUtil;
 import com.liferay.message.boards.service.MBMessageLocalServiceUtil;
 import com.liferay.message.boards.service.MBMessageServiceUtil;
+import com.liferay.message.boards.service.MBThreadLocalServiceUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
@@ -385,6 +388,92 @@ public class MBMessageServiceTest {
 				message.getMessageId(), mustHavePermission.resourceId);
 			Assert.assertEquals(
 				MBMessage.class.getName(), mustHavePermission.resourceName);
+		}
+	}
+
+	@Test
+	public void testGetMessageDisplay() throws Exception {
+		MBMessage message = _addMessage();
+
+		MBMessageDisplay messageDisplay =
+			MBMessageServiceUtil.getMessageDisplay(
+				message.getMessageId(), WorkflowConstants.STATUS_ANY);
+
+		MBTreeWalker treeWalker = messageDisplay.getTreeWalker();
+
+		List<MBMessage> messages = treeWalker.getMessages();
+
+		Assert.assertEquals(messages.toString(), 3, messages.size());
+
+		User user = _users[0];
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			messageDisplay = MBMessageServiceUtil.getMessageDisplay(
+				message.getMessageId(), WorkflowConstants.STATUS_ANY);
+
+			treeWalker = messageDisplay.getTreeWalker();
+
+			messages = treeWalker.getMessages();
+
+			Assert.assertEquals(messages.toString(), 2, messages.size());
+
+			for (MBMessage curMessage : messages) {
+				Assert.assertEquals(
+					WorkflowConstants.STATUS_APPROVED, curMessage.getStatus());
+			}
+
+			messageDisplay = MBMessageServiceUtil.getMessageDisplay(
+				message.getMessageId(), WorkflowConstants.STATUS_DRAFT);
+
+			treeWalker = messageDisplay.getTreeWalker();
+
+			messages = treeWalker.getMessages();
+
+			Assert.assertEquals(messages.toString(), 2, messages.size());
+
+			for (MBMessage curMessage : messages) {
+				Assert.assertEquals(
+					WorkflowConstants.STATUS_APPROVED, curMessage.getStatus());
+			}
+		}
+
+		_user = UserTestUtil.addUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			PrincipalException.MustHavePermission mustHavePermission =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() -> MBMessageServiceUtil.getMessageDisplay(
+						message.getMessageId(), WorkflowConstants.STATUS_ANY));
+
+			Assert.assertArrayEquals(
+				new String[] {ActionKeys.VIEW}, mustHavePermission.actionId);
+			Assert.assertEquals(
+				message.getMessageId(), mustHavePermission.resourceId);
+			Assert.assertEquals(
+				MBMessage.class.getName(), mustHavePermission.resourceName);
+		}
+
+		MBThreadLocalServiceUtil.moveThreadToTrash(
+			TestPropsValues.getUserId(), message.getThreadId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			messageDisplay = MBMessageServiceUtil.getMessageDisplay(
+				message.getMessageId(), WorkflowConstants.STATUS_IN_TRASH);
+
+			treeWalker = messageDisplay.getTreeWalker();
+
+			Assert.assertNotNull(treeWalker.getRoot());
+
+			messages = treeWalker.getMessages();
+
+			Assert.assertEquals(messages.toString(), 3, messages.size());
 		}
 	}
 
