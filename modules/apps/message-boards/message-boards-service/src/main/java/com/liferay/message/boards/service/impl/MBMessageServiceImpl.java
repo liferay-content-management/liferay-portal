@@ -731,11 +731,22 @@ public class MBMessageServiceImpl extends MBMessageServiceBaseImpl {
 	public MBMessageDisplay getMessageDisplay(long messageId, int status)
 		throws PortalException {
 
+		MBMessage message = mbMessagePersistence.findByPrimaryKey(messageId);
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_messageModelResourcePermission.check(
-			getPermissionChecker(), messageId, ActionKeys.VIEW);
+			permissionChecker, message, ActionKeys.VIEW);
+
+		if (((status != WorkflowConstants.STATUS_IN_TRASH) ||
+			 !message.isInTrash()) &&
+			!permissionChecker.isContentReviewer(
+				message.getCompanyId(), message.getGroupId())) {
+
+			status = WorkflowConstants.STATUS_APPROVED;
+		}
 
 		return mbMessageLocalService.getMessageDisplay(
-			getGuestOrUserId(), messageId, status);
+			getGuestOrUserId(), message, status);
 	}
 
 	@Override
