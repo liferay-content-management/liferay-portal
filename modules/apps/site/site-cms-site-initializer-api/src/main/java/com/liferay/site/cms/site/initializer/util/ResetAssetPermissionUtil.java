@@ -137,7 +137,8 @@ public class ResetAssetPermissionUtil {
 			JSONObject jsonObject = CMSDefaultPermissionUtil.getJSONObject(
 				objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 				objectEntryFolder.getExternalReferenceCode(),
-				objectEntryFolder.getModelClassName(), filterFactory);
+				objectEntryFolder.getModelClassName(),
+				objectEntryFolder.getObjectEntryFolderId(), filterFactory);
 
 			if ((jsonObject != null) && !JSONUtil.isEmpty(jsonObject)) {
 				return jsonObject;

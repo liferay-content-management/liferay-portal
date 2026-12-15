@@ -144,7 +144,8 @@ public class ObjectEntryFolderModelListener
 		ObjectEntry objectEntry = CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 			objectEntryFolder.getExternalReferenceCode(),
-			objectEntryFolder.getModelClassName(), _filterFactory);
+			objectEntryFolder.getModelClassName(),
+			objectEntryFolder.getObjectEntryFolderId(), _filterFactory);
 
 		if (objectEntry == null) {
 			return;
@@ -162,7 +163,8 @@ public class ObjectEntryFolderModelListener
 		ObjectEntry objectEntry = CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 			originalExternalReferenceCode,
-			objectEntryFolder.getModelClassName(), _filterFactory);
+			objectEntryFolder.getModelClassName(),
+			objectEntryFolder.getObjectEntryFolderId(), _filterFactory);
 
 		if (objectEntry == null) {
 			return;
@@ -189,7 +191,8 @@ public class ObjectEntryFolderModelListener
 		ObjectEntry objectEntry = CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 			objectEntryFolder.getExternalReferenceCode(),
-			objectEntryFolder.getModelClassName(), _filterFactory);
+			objectEntryFolder.getModelClassName(),
+			objectEntryFolder.getObjectEntryFolderId(), _filterFactory);
 
 		if (objectEntry != null) {
 			_objectEntryLocalService.deleteObjectEntry(

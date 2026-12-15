@@ -136,7 +136,9 @@ public class ObjectEntryModelListener extends BaseModelListener<ObjectEntry> {
 				parentObjectEntryFolder.getCompanyId(),
 				parentObjectEntryFolder.getUserId(),
 				parentObjectEntryFolder.getExternalReferenceCode(),
-				parentObjectEntryFolder.getModelClassName(), _filterFactory);
+				parentObjectEntryFolder.getModelClassName(),
+				parentObjectEntryFolder.getObjectEntryFolderId(),
+				_filterFactory);
 
 			if ((jsonObject != null) && !JSONUtil.isEmpty(jsonObject)) {
 				return jsonObject;

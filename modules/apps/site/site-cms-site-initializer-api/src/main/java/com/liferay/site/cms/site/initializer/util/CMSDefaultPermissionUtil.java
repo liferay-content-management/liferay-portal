@@ -16,7 +16,9 @@ import com.liferay.object.service.ObjectDefinitionLocalServiceUtil;
 import com.liferay.object.service.ObjectEntryFolderLocalServiceUtil;
 import com.liferay.object.service.ObjectEntryLocalServiceUtil;
 import com.liferay.petra.sql.dsl.expression.Predicate;
+import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
@@ -33,8 +35,11 @@ import com.liferay.portal.kernel.service.ResourcePermissionLocalServiceUtil;
 import com.liferay.portal.kernel.service.RoleLocalServiceUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.ArrayUtil;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
+import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.Validator;
 
 import java.io.Serializable;
 
@@ -153,12 +158,63 @@ public class CMSDefaultPermissionUtil {
 			String className, FilterFactory<Predicate> filterFactory)
 		throws PortalException {
 
-		return _fetchObjectEntry(
-			companyId, userId,
-			StringBundler.concat(
-				"(classExternalReferenceCode eq '", classExternalReferenceCode,
-				"') and (className eq '", className, "')"),
+		List<Long> primaryKeys = _getPrimaryKeys(
+			companyId, userId, classExternalReferenceCode, className,
 			filterFactory);
+
+		if (ListUtil.isEmpty(primaryKeys)) {
+			return null;
+		}
+
+		return ObjectEntryLocalServiceUtil.fetchObjectEntry(primaryKeys.get(0));
+	}
+
+	public static ObjectEntry fetchObjectEntry(
+			long companyId, long userId, String classExternalReferenceCode,
+			String className, long objectEntryFolderId,
+			FilterFactory<Predicate> filterFactory)
+		throws PortalException {
+
+		List<Long> primaryKeys = _getPrimaryKeys(
+			companyId, userId, classExternalReferenceCode, className,
+			filterFactory);
+
+		if (ListUtil.isEmpty(primaryKeys)) {
+			return null;
+		}
+
+		String treePathSuffix = StringBundler.concat(
+			StringPool.SLASH, objectEntryFolderId, StringPool.SLASH);
+
+		int treePathlessCount = 0;
+		ObjectEntry treePathlessObjectEntry = null;
+
+		for (long primaryKey : primaryKeys) {
+			ObjectEntry objectEntry =
+				ObjectEntryLocalServiceUtil.fetchObjectEntry(primaryKey);
+
+			if (objectEntry == null) {
+				continue;
+			}
+
+			Map<String, Serializable> values = objectEntry.getValues();
+
+			String treePath = GetterUtil.getString(values.get("treePath"));
+
+			if (Validator.isNull(treePath)) {
+				treePathlessCount++;
+				treePathlessObjectEntry = objectEntry;
+			}
+			else if (treePath.endsWith(treePathSuffix)) {
+				return objectEntry;
+			}
+		}
+
+		if (treePathlessCount == 1) {
+			return treePathlessObjectEntry;
+		}
+
+		return null;
 	}
 
 	public static ObjectEntry fetchObjectEntryByDepotGroupId(
@@ -208,7 +264,9 @@ public class CMSDefaultPermissionUtil {
 				parentObjectEntryFolder.getCompanyId(),
 				parentObjectEntryFolder.getUserId(),
 				parentObjectEntryFolder.getExternalReferenceCode(),
-				parentObjectEntryFolder.getModelClassName(), filterFactory);
+				parentObjectEntryFolder.getModelClassName(),
+				parentObjectEntryFolder.getObjectEntryFolderId(),
+				filterFactory);
 
 			if ((jsonObject != null) && !JSONUtil.isEmpty(jsonObject)) {
 				return jsonObject;
@@ -229,11 +287,7 @@ public class CMSDefaultPermissionUtil {
 			String className, FilterFactory<Predicate> filterFactory)
 		throws PortalException {
 
-		if (classExternalReferenceCode.equals(
-				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS) ||
-			classExternalReferenceCode.equals(
-				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_FILES)) {
-
+		if (_isRootExternalReferenceCode(classExternalReferenceCode)) {
 			return JSONFactoryUtil.createJSONObject();
 		}
 
@@ -241,14 +295,24 @@ public class CMSDefaultPermissionUtil {
 			companyId, userId, classExternalReferenceCode, className,
 			filterFactory);
 
-		if (objectEntry == null) {
+		return _getDefaultPermissionsJSONObject(objectEntry);
+	}
+
+	public static JSONObject getJSONObject(
+			long companyId, long userId, String classExternalReferenceCode,
+			String className, long objectEntryFolderId,
+			FilterFactory<Predicate> filterFactory)
+		throws PortalException {
+
+		if (_isRootExternalReferenceCode(classExternalReferenceCode)) {
 			return JSONFactoryUtil.createJSONObject();
 		}
 
-		Map<String, Serializable> values = objectEntry.getValues();
+		ObjectEntry objectEntry = fetchObjectEntry(
+			companyId, userId, classExternalReferenceCode, className,
+			objectEntryFolderId, filterFactory);
 
-		return JSONFactoryUtil.createJSONObject(
-			String.valueOf(values.getOrDefault("defaultPermissions", "{}")));
+		return _getDefaultPermissionsJSONObject(objectEntry);
 	}
 
 	public static void updateClassExternalReferenceCode(
@@ -281,6 +345,35 @@ public class CMSDefaultPermissionUtil {
 			FilterFactory<Predicate> filterFactory)
 		throws PortalException {
 
+		List<Long> primaryKeys = _getPrimaryKeys(
+			companyId, userId, filterString, filterFactory);
+
+		if (ListUtil.isEmpty(primaryKeys)) {
+			return null;
+		}
+
+		return ObjectEntryLocalServiceUtil.fetchObjectEntry(primaryKeys.get(0));
+	}
+
+	private static JSONObject _getDefaultPermissionsJSONObject(
+			ObjectEntry objectEntry)
+		throws PortalException {
+
+		if (objectEntry == null) {
+			return JSONFactoryUtil.createJSONObject();
+		}
+
+		Map<String, Serializable> values = objectEntry.getValues();
+
+		return JSONFactoryUtil.createJSONObject(
+			String.valueOf(values.getOrDefault("defaultPermissions", "{}")));
+	}
+
+	private static List<Long> _getPrimaryKeys(
+			long companyId, long userId, String filterString,
+			FilterFactory<Predicate> filterFactory)
+		throws PortalException {
+
 		ObjectDefinition objectDefinition =
 			ObjectDefinitionLocalServiceUtil.
 				getObjectDefinitionByExternalReferenceCode(
@@ -289,16 +382,40 @@ public class CMSDefaultPermissionUtil {
 		Predicate predicate = filterFactory.create(
 			filterString, objectDefinition);
 
-		List<Long> primaryKeys = ObjectEntryLocalServiceUtil.getPrimaryKeys(
+		return ObjectEntryLocalServiceUtil.getPrimaryKeys(
 			new Long[0], companyId, userId,
 			objectDefinition.getObjectDefinitionId(), predicate, false, null,
 			QueryUtil.ALL_POS, QueryUtil.ALL_POS, null);
+	}
 
-		if (ListUtil.isEmpty(primaryKeys)) {
-			return null;
+	private static List<Long> _getPrimaryKeys(
+			long companyId, long userId, String classExternalReferenceCode,
+			String className, FilterFactory<Predicate> filterFactory)
+		throws PortalException {
+
+		return _getPrimaryKeys(
+			companyId, userId,
+			StringBundler.concat(
+				"(classExternalReferenceCode eq '",
+				StringUtil.replace(
+					classExternalReferenceCode, CharPool.APOSTROPHE,
+					StringPool.DOUBLE_APOSTROPHE),
+				"') and (className eq '", className, "')"),
+			filterFactory);
+	}
+
+	private static boolean _isRootExternalReferenceCode(
+		String classExternalReferenceCode) {
+
+		if (classExternalReferenceCode.equals(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS) ||
+			classExternalReferenceCode.equals(
+				ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_FILES)) {
+
+			return true;
 		}
 
-		return ObjectEntryLocalServiceUtil.fetchObjectEntry(primaryKeys.get(0));
+		return false;
 	}
 
 }
