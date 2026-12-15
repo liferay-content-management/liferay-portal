@@ -46,6 +46,7 @@ import com.liferay.translation.service.TranslationEntryService;
 import com.liferay.translation.snapshot.TranslationSnapshot;
 import com.liferay.translation.snapshot.TranslationSnapshotProvider;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -190,15 +191,32 @@ public class TranslationManagerImpl implements TranslationManager {
 
 			try (InputStream inputStream1 = translation.getInputStream()) {
 				try (ZipReader zipReader = new ZipReader(inputStream1)) {
-					for (String entry : zipReader.getEntries()) {
+					List<String> entries = zipReader.getEntries();
+
+					if (entries.size() > _MAX_ZIP_ENTRIES_COUNT) {
+						throw new XLIFFFileException.MustBeValid(
+							"The ZIP file has more than " +
+								_MAX_ZIP_ENTRIES_COUNT + " entries");
+					}
+
+					for (String entry : entries) {
 						try (InputStream inputStream2 =
 								zipReader.getEntryAsInputStream(entry)) {
+
+							byte[] bytes = inputStream2.readNBytes(
+								_MAX_ZIP_ENTRY_SIZE + 1);
+
+							if (bytes.length > _MAX_ZIP_ENTRY_SIZE) {
+								throw new XLIFFFileException.MustBeValid(
+									"The ZIP entry " + entry + " is too large");
+							}
 
 							_processXLIFFInputStream(
 								groupId, className, classPK,
 								translation.getFileName(), entry,
-								successMessages, failureMessages, inputStream2,
-								locale, serviceContext);
+								successMessages, failureMessages,
+								new ByteArrayInputStream(bytes), locale,
+								serviceContext);
 						}
 					}
 				}
@@ -479,6 +497,10 @@ public class TranslationManagerImpl implements TranslationManager {
 			throw new XLIFFFileException.MustBeSupportedLanguage(languageId);
 		}
 	}
+
+	private static final int _MAX_ZIP_ENTRIES_COUNT = 1000;
+
+	private static final int _MAX_ZIP_ENTRY_SIZE = 10 * 1024 * 1024;
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		TranslationManagerImpl.class);

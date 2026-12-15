@@ -94,13 +94,13 @@ public class XLIFFTranslationSnapshotProvider
 			InputStream inputStream, boolean includeSource)
 		throws IOException, XLIFFFileException {
 
+		File tempFile = FileUtil.createTempFile(inputStream);
+
 		try (SafeCloseable safeCloseable = ThreadContextClassLoaderUtil.swap(
 				XLIFFTranslationSnapshotProvider.class.getClassLoader());
 			AutoXLIFFFilter autoXLIFFFilter = new AutoXLIFFFilter()) {
 
 			List<Event> events = new ArrayList<>();
-
-			File tempFile = FileUtil.createTempFile(inputStream);
 
 			Document document = SAXReaderUtil.read(tempFile);
 
@@ -148,6 +148,9 @@ public class XLIFFTranslationSnapshotProvider
 		catch (InvalidParameterException invalidParameterException) {
 			throw new XLIFFFileException.MustHaveValidParameter(
 				invalidParameterException);
+		}
+		finally {
+			FileUtil.delete(tempFile);
 		}
 	}
 
