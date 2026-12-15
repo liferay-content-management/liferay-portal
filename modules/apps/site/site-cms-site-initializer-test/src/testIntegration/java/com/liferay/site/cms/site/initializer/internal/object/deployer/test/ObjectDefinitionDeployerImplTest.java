@@ -203,7 +203,8 @@ public class ObjectDefinitionDeployerImplTest {
 			ObjectEntry objectEntry = CMSDefaultPermissionUtil.fetchObjectEntry(
 				objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 				objectEntryFolder.getExternalReferenceCode(),
-				ObjectEntryFolder.class.getName(), _filterFactory);
+				ObjectEntryFolder.class.getName(),
+				objectEntryFolder.getObjectEntryFolderId(), _filterFactory);
 
 			Assert.assertFalse(
 				modelResourcePermission.contains(
@@ -231,7 +232,8 @@ public class ObjectDefinitionDeployerImplTest {
 			ObjectEntry objectEntry = CMSDefaultPermissionUtil.fetchObjectEntry(
 				objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 				objectEntryFolder.getExternalReferenceCode(),
-				ObjectEntryFolder.class.getName(), _filterFactory);
+				ObjectEntryFolder.class.getName(),
+				objectEntryFolder.getObjectEntryFolderId(), _filterFactory);
 
 			Assert.assertTrue(
 				modelResourcePermission.contains(

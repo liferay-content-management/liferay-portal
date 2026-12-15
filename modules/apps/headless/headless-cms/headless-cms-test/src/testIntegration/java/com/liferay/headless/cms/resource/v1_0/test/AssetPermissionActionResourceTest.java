@@ -169,7 +169,8 @@ public class AssetPermissionActionResourceTest
 		JSONObject jsonObject = CMSDefaultPermissionUtil.getJSONObject(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		jsonObject.put(
 			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
@@ -194,7 +195,8 @@ public class AssetPermissionActionResourceTest
 		ObjectEntry objectEntry1 = CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		CMSDefaultPermissionUtil.addOrUpdateObjectEntry(
 			objectEntry1.getExternalReferenceCode(),
@@ -284,7 +286,8 @@ public class AssetPermissionActionResourceTest
 		objectEntry1 = CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		CMSDefaultPermissionUtil.addOrUpdateObjectEntry(
 			objectEntry1.getExternalReferenceCode(),

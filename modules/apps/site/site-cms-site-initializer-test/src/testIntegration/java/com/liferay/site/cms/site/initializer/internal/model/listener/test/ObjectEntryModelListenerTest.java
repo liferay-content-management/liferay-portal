@@ -137,7 +137,8 @@ public class ObjectEntryModelListenerTest {
 		JSONObject jsonObject = CMSDefaultPermissionUtil.getJSONObject(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		String randomString = RandomTestUtil.randomString();
 
@@ -154,7 +155,8 @@ public class ObjectEntryModelListenerTest {
 		ObjectEntry objectEntry1 = CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		CMSDefaultPermissionUtil.addOrUpdateObjectEntry(
 			objectEntry1.getExternalReferenceCode(),
@@ -241,7 +243,8 @@ public class ObjectEntryModelListenerTest {
 		jsonObject = CMSDefaultPermissionUtil.getJSONObject(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		jsonObject.put(
 			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_FILES,
@@ -258,7 +261,8 @@ public class ObjectEntryModelListenerTest {
 		objectEntry1 = CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		CMSDefaultPermissionUtil.addOrUpdateObjectEntry(
 			objectEntry1.getExternalReferenceCode(),
@@ -365,7 +369,8 @@ public class ObjectEntryModelListenerTest {
 		JSONObject jsonObject = CMSDefaultPermissionUtil.getJSONObject(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		String randomString = RandomTestUtil.randomString();
 
@@ -382,7 +387,8 @@ public class ObjectEntryModelListenerTest {
 		ObjectEntry objectEntry2 = CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		CMSDefaultPermissionUtil.addOrUpdateObjectEntry(
 			objectEntry2.getExternalReferenceCode(),
@@ -463,7 +469,8 @@ public class ObjectEntryModelListenerTest {
 		jsonObject = CMSDefaultPermissionUtil.getJSONObject(
 			objectEntryFolder3.getCompanyId(), objectEntryFolder3.getUserId(),
 			objectEntryFolder3.getExternalReferenceCode(),
-			objectEntryFolder3.getModelClassName(), _filterFactory);
+			objectEntryFolder3.getModelClassName(),
+			objectEntryFolder3.getObjectEntryFolderId(), _filterFactory);
 
 		jsonObject.put(
 			ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
@@ -477,7 +484,8 @@ public class ObjectEntryModelListenerTest {
 		ObjectEntry objectEntry4 = CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder3.getCompanyId(), objectEntryFolder3.getUserId(),
 			objectEntryFolder3.getExternalReferenceCode(),
-			objectEntryFolder3.getModelClassName(), _filterFactory);
+			objectEntryFolder3.getModelClassName(),
+			objectEntryFolder3.getObjectEntryFolderId(), _filterFactory);
 
 		CMSDefaultPermissionUtil.addOrUpdateObjectEntry(
 			objectEntry4.getExternalReferenceCode(),

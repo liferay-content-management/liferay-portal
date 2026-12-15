@@ -120,7 +120,8 @@ public class CMSDefaultPermissionsUpgradeProcessTest {
 		return CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 			objectEntryFolder.getExternalReferenceCode(),
-			objectEntryFolder.getModelClassName(), _filterFactory);
+			objectEntryFolder.getModelClassName(),
+			objectEntryFolder.getObjectEntryFolderId(), _filterFactory);
 	}
 
 	private UpgradeProcess _getUpgradeProcess() {

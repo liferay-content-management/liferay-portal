@@ -18,6 +18,7 @@ import com.liferay.object.model.ObjectEntryFolder;
 import com.liferay.object.rest.filter.factory.FilterFactory;
 import com.liferay.object.service.ObjectEntryFolderLocalService;
 import com.liferay.petra.sql.dsl.expression.Predicate;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
@@ -54,7 +55,9 @@ import com.liferay.site.cms.site.initializer.test.util.CMSDefaultValueTestUtil;
 import com.liferay.site.cms.site.initializer.util.CMSDefaultPermissionUtil;
 import com.liferay.site.cms.site.initializer.util.CMSDefaultValueUtil;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -228,6 +231,112 @@ public class ObjectEntryFolderModelListenerTest {
 		_testOnAfterUpdateWithParentObjectEntryFolder();
 	}
 
+	@Test
+	@TestInfo("LPD-119897")
+	public void testOnAfterUpdateWhenMovedToAnotherGroup() throws Exception {
+		ObjectEntryFolder rootObjectEntryFolder =
+			_objectEntryFolderLocalService.
+				getObjectEntryFolderByExternalReferenceCode(
+					ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
+					_group.getGroupId(), _group.getCompanyId());
+
+		ObjectEntryFolder objectEntryFolder = _addObjectEntryFolder(
+			rootObjectEntryFolder.getObjectEntryFolderId());
+
+		ObjectEntryFolder childObjectEntryFolder = _addObjectEntryFolder(
+			objectEntryFolder.getObjectEntryFolderId());
+
+		ObjectEntry childObjectEntry = _fetchObjectEntry(
+			childObjectEntryFolder);
+
+		Assert.assertNotNull(childObjectEntry);
+
+		Group group = _addGroup();
+
+		ObjectEntryFolder otherRootObjectEntryFolder =
+			_objectEntryFolderLocalService.
+				getObjectEntryFolderByExternalReferenceCode(
+					ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
+					group.getGroupId(), group.getCompanyId());
+
+		_objectEntryFolderLocalService.moveObjectEntryFolder(
+			objectEntryFolder.getUserId(),
+			objectEntryFolder.getObjectEntryFolderId(),
+			otherRootObjectEntryFolder.getObjectEntryFolderId(), false,
+			ServiceContextTestUtil.getServiceContext());
+
+		childObjectEntryFolder =
+			_objectEntryFolderLocalService.getObjectEntryFolder(
+				childObjectEntryFolder.getObjectEntryFolderId());
+
+		Assert.assertEquals(
+			group.getGroupId(), childObjectEntryFolder.getGroupId());
+
+		ObjectEntry objectEntry = _fetchObjectEntry(childObjectEntryFolder);
+
+		Assert.assertNotNull(objectEntry);
+		Assert.assertEquals(
+			childObjectEntry.getObjectEntryId(),
+			objectEntry.getObjectEntryId());
+	}
+
+	@Test
+	@TestInfo("LPD-119897")
+	public void testOnAfterUpdateWhenTreePathIsMissing() throws Exception {
+		ObjectEntryFolder rootObjectEntryFolder =
+			_objectEntryFolderLocalService.
+				getObjectEntryFolderByExternalReferenceCode(
+					ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
+					_group.getGroupId(), _group.getCompanyId());
+
+		ObjectEntryFolder objectEntryFolder = _addObjectEntryFolder(
+			rootObjectEntryFolder.getObjectEntryFolderId());
+
+		ObjectEntry objectEntry = _fetchObjectEntry(objectEntryFolder);
+
+		Assert.assertNotNull(objectEntry);
+
+		CMSDefaultPermissionUtil.addOrUpdateObjectEntry(
+			objectEntry.getExternalReferenceCode(),
+			objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
+			objectEntryFolder.getExternalReferenceCode(),
+			objectEntryFolder.getModelClassName(),
+			CMSDefaultPermissionUtil.getJSONObject(
+				objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
+				objectEntryFolder.getExternalReferenceCode(),
+				objectEntryFolder.getModelClassName(),
+				objectEntryFolder.getObjectEntryFolderId(), _filterFactory),
+			objectEntryFolder.getGroupId(), StringPool.BLANK);
+
+		ObjectEntry treePathlessObjectEntry = _fetchObjectEntry(
+			objectEntryFolder);
+
+		Assert.assertNotNull(treePathlessObjectEntry);
+		Assert.assertEquals(
+			objectEntry.getObjectEntryId(),
+			treePathlessObjectEntry.getObjectEntryId());
+
+		Group group = _addGroup();
+
+		ObjectEntryFolder collidingObjectEntryFolder = _addObjectEntryFolder(
+			group, objectEntryFolder.getExternalReferenceCode());
+
+		ObjectEntry collidingObjectEntry = _fetchObjectEntry(
+			collidingObjectEntryFolder);
+
+		Assert.assertNotNull(collidingObjectEntry);
+		Assert.assertNotEquals(
+			objectEntry.getObjectEntryId(),
+			collidingObjectEntry.getObjectEntryId());
+
+		treePathlessObjectEntry = _fetchObjectEntry(objectEntryFolder);
+
+		Assert.assertNotNull(treePathlessObjectEntry);
+		Assert.assertEquals(
+			objectEntry.getObjectEntryId(),
+			treePathlessObjectEntry.getObjectEntryId());
+	}
+
 	private void _addCMSDefaultValueObjectEntry(
 			ObjectEntryFolder objectEntryFolder)
 		throws Exception {
@@ -242,6 +351,41 @@ public class ObjectEntryFolderModelListenerTest {
 					"value", RandomTestUtil.randomString()
 				)),
 			_filterFactory, objectEntryFolder, TestPropsValues.getUserId());
+	}
+
+	private Group _addGroup() throws Exception {
+		DepotEntry depotEntry = _depotEntryLocalService.addDepotEntry(
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), StringUtil.randomString()
+			).build(),
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), StringUtil.randomString()
+			).build(),
+			DepotConstants.TYPE_SPACE,
+			ServiceContextTestUtil.getServiceContext());
+
+		_depotEntries.add(depotEntry);
+
+		return depotEntry.getGroup();
+	}
+
+	private ObjectEntryFolder _addObjectEntryFolder(
+			Group group, String externalReferenceCode)
+		throws Exception {
+
+		ObjectEntryFolder rootObjectEntryFolder =
+			_objectEntryFolderLocalService.
+				getObjectEntryFolderByExternalReferenceCode(
+					ObjectEntryFolderConstants.EXTERNAL_REFERENCE_CODE_CONTENTS,
+					group.getGroupId(), group.getCompanyId());
+
+		return _objectEntryFolderLocalService.addObjectEntryFolder(
+			externalReferenceCode, group.getGroupId(), group.getCreatorUserId(),
+			rootObjectEntryFolder.getObjectEntryFolderId(), "",
+			HashMapBuilder.put(
+				LocaleUtil.ENGLISH, RandomTestUtil.randomString()
+			).build(),
+			RandomTestUtil.randomString(), new ServiceContext());
 	}
 
 	private ObjectEntryFolder _addObjectEntryFolder(
@@ -266,7 +410,8 @@ public class ObjectEntryFolderModelListenerTest {
 			CMSDefaultPermissionUtil.getJSONObject(
 				objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 				objectEntryFolder.getExternalReferenceCode(),
-				objectEntryFolder.getModelClassName(), _filterFactory);
+				objectEntryFolder.getModelClassName(),
+				objectEntryFolder.getObjectEntryFolderId(), _filterFactory);
 
 		Assert.assertEquals(
 			expectedDefaultPermissionsJSONObject.toString(),
@@ -325,7 +470,8 @@ public class ObjectEntryFolderModelListenerTest {
 		return CMSDefaultPermissionUtil.fetchObjectEntry(
 			objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 			objectEntryFolder.getExternalReferenceCode(),
-			objectEntryFolder.getModelClassName(), _filterFactory);
+			objectEntryFolder.getModelClassName(),
+			objectEntryFolder.getObjectEntryFolderId(), _filterFactory);
 	}
 
 	private ResourcePermission _fetchResourcePermission(
@@ -372,7 +518,8 @@ public class ObjectEntryFolderModelListenerTest {
 			CMSDefaultPermissionUtil.fetchObjectEntry(
 				objectEntryFolder.getCompanyId(), objectEntryFolder.getUserId(),
 				originalExternalReferenceCode,
-				objectEntryFolder.getModelClassName(), _filterFactory));
+				objectEntryFolder.getModelClassName(),
+				objectEntryFolder.getObjectEntryFolderId(), _filterFactory));
 
 		Assert.assertNotNull(_fetchObjectEntry(objectEntryFolder));
 		Assert.assertNull(
@@ -400,7 +547,8 @@ public class ObjectEntryFolderModelListenerTest {
 		JSONObject jsonObject = CMSDefaultPermissionUtil.getJSONObject(
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
-			objectEntryFolder2.getModelClassName(), _filterFactory);
+			objectEntryFolder2.getModelClassName(),
+			objectEntryFolder2.getObjectEntryFolderId(), _filterFactory);
 
 		_assertResourcePermissions(null, jsonObject, objectEntryFolder2);
 
@@ -411,9 +559,19 @@ public class ObjectEntryFolderModelListenerTest {
 
 		_addCMSDefaultValueObjectEntry(objectEntryFolder3);
 
-		ObjectEntry objectEntry = _fetchObjectEntry(objectEntryFolder2);
+		Group group2 = _addGroup();
 
-		Assert.assertNotNull(objectEntry);
+		ObjectEntryFolder collidingObjectEntryFolder = _addObjectEntryFolder(
+			group2, objectEntryFolder3.getExternalReferenceCode());
+
+		ObjectEntry collidingObjectEntry = _fetchObjectEntry(
+			collidingObjectEntryFolder);
+
+		Assert.assertNotNull(collidingObjectEntry);
+
+		ObjectEntry objectEntry1 = _fetchObjectEntry(objectEntryFolder2);
+
+		Assert.assertNotNull(objectEntry1);
 
 		String actionId = RandomTestUtil.randomString();
 
@@ -427,7 +585,7 @@ public class ObjectEntryFolderModelListenerTest {
 			));
 
 		CMSDefaultPermissionUtil.addOrUpdateObjectEntry(
-			objectEntry.getExternalReferenceCode(),
+			objectEntry1.getExternalReferenceCode(),
 			objectEntryFolder2.getCompanyId(), objectEntryFolder2.getUserId(),
 			objectEntryFolder2.getExternalReferenceCode(),
 			objectEntryFolder2.getModelClassName(), jsonObject,
@@ -449,7 +607,18 @@ public class ObjectEntryFolderModelListenerTest {
 			objectEntryFolder3.getTreePath(),
 			MapUtil.getString(
 				cmsDefaultValueObjectEntry.getValues(), "treePath"));
+
+		ObjectEntry objectEntry2 = _fetchObjectEntry(
+			collidingObjectEntryFolder);
+
+		Assert.assertNotNull(objectEntry2);
+		Assert.assertEquals(
+			collidingObjectEntry.getObjectEntryId(),
+			objectEntry2.getObjectEntryId());
 	}
+
+	@DeleteAfterTestRun
+	private final List<DepotEntry> _depotEntries = new ArrayList<>();
 
 	@Inject
 	private DepotEntryLocalService _depotEntryLocalService;
