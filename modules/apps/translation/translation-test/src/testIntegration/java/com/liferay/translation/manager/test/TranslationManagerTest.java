@@ -41,6 +41,8 @@ import com.liferay.translation.manager.Translation;
 import com.liferay.translation.manager.TranslationManager;
 import com.liferay.translation.test.util.TranslationTestUtil;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -55,6 +57,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -311,6 +314,9 @@ public class TranslationManagerTest {
 
 		_testProcessXLIFFTranslationFailureWithZipFile(xliffZipFile);
 		_testProcessXLIFFTranslationSuccessWithZipFile(xliffZipFile);
+
+		_testProcessXLIFFTranslationTempFiles(xliffFile);
+		_testProcessXLIFFTranslationWithTooManyEntries(xliffFile);
 	}
 
 	private void _assertProcessXLIFFTranslationFailure(
@@ -552,6 +558,56 @@ public class TranslationManagerTest {
 			ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
 
 		_assertProcessXLIFFTranslationSuccess(failureMessages, successMessages);
+	}
+
+	private void _testProcessXLIFFTranslationTempFiles(File xliffFile)
+		throws Exception {
+
+		File tempDirectory = new File(
+			SystemProperties.get(SystemProperties.TMP_DIR));
+
+		String[] fileNames = tempDirectory.list();
+
+		_translationManager.processXLIFFTranslation(
+			_group.getGroupId(), JournalArticle.class.getName(),
+			_journalArticle.getResourcePrimKey(),
+			new Translation(
+				() -> _MIMETYPE_XLIFF_1_2, xliffFile.getName(),
+				() -> new FileInputStream(xliffFile)),
+			new ArrayList<>(), new LinkedList<>(), LocaleUtil.US,
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
+
+		Assert.assertEquals(fileNames.length, tempDirectory.list().length);
+	}
+
+	private void _testProcessXLIFFTranslationWithTooManyEntries(File xliffFile)
+		throws Exception {
+
+		ByteArrayOutputStream byteArrayOutputStream =
+			new ByteArrayOutputStream();
+
+		try (ZipOutputStream zipOutputStream = new ZipOutputStream(
+				byteArrayOutputStream)) {
+
+			for (int i = 0; i < 1001; i++) {
+				zipOutputStream.putNextEntry(new ZipEntry(i + ".xlf"));
+
+				zipOutputStream.closeEntry();
+			}
+		}
+
+		byte[] bytes = byteArrayOutputStream.toByteArray();
+
+		Assert.assertThrows(
+			XLIFFFileException.MustBeValid.class,
+			() -> _translationManager.processXLIFFTranslation(
+				_group.getGroupId(), JournalArticle.class.getName(),
+				_journalArticle.getResourcePrimKey(),
+				new Translation(
+					() -> ContentTypes.APPLICATION_ZIP, xliffFile.getName(),
+					() -> new ByteArrayInputStream(bytes)),
+				new ArrayList<>(), new LinkedList<>(), LocaleUtil.US,
+				ServiceContextTestUtil.getServiceContext(_group.getGroupId())));
 	}
 
 	private static final String _INVALID_LANGUAGE_ID = "xx_XX";
