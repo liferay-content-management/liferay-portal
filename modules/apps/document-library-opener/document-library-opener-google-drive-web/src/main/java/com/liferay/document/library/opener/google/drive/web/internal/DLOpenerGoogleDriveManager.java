@@ -31,6 +31,9 @@ import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -241,6 +244,10 @@ public class DLOpenerGoogleDriveManager {
 			long userId, FileEntry fileEntry)
 		throws PortalException {
 
+		_fileEntryModelResourcePermission.check(
+			PermissionThreadLocal.getPermissionChecker(), fileEntry,
+			ActionKeys.UPDATE);
+
 		if (hasGoogleDriveFile(userId, fileEntry)) {
 			return getDLOpenerGoogleDriveFileReference(userId, fileEntry);
 		}
@@ -412,6 +419,12 @@ public class DLOpenerGoogleDriveManager {
 	@Reference
 	private DLOpenerFileEntryReferenceLocalService
 		_dlOpenerFileEntryReferenceLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.portal.kernel.repository.model.FileEntry)"
+	)
+	private ModelResourcePermission<FileEntry>
+		_fileEntryModelResourcePermission;
 
 	private JsonFactory _jsonFactory;
 	private NetHttpTransport _netHttpTransport;
