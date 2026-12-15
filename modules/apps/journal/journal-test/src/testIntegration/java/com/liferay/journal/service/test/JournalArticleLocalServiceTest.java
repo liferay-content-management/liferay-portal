@@ -2522,6 +2522,8 @@ public class JournalArticleLocalServiceTest {
 		Assert.assertTrue(content.contains("Second Rich Text"));
 		Assert.assertFalse(content.contains("Separator"));
 		Assert.assertTrue(content.contains("Text Value"));
+
+		_testGetArticleDisplayWithoutDDMTemplateWithLabel();
 	}
 
 	@Test
@@ -3915,6 +3917,39 @@ public class JournalArticleLocalServiceTest {
 
 		Assert.assertEquals(
 			WorkflowConstants.STATUS_DRAFT, journalArticle2.getStatus());
+	}
+
+	private void _testGetArticleDisplayWithoutDDMTemplateWithLabel()
+		throws Exception {
+
+		DDMForm ddmForm = DDMStructureTestUtil.getSampleDDMForm();
+
+		List<DDMFormField> ddmFormFields = ddmForm.getDDMFormFields();
+
+		DDMFormField ddmFormField = ddmFormFields.get(0);
+
+		LocalizedValue localizedValue = ddmFormField.getLabel();
+
+		localizedValue.addString(LocaleUtil.US, "${6*7}");
+
+		DDMStructure ddmStructure = DDMStructureTestUtil.addStructure(
+			_group.getGroupId(), JournalArticle.class.getName(), ddmForm);
+
+		JournalArticle journalArticle =
+			JournalTestUtil.addArticleWithXMLContent(
+				_group.getGroupId(),
+				DDMStructureTestUtil.getSampleStructuredContent(),
+				ddmStructure.getStructureKey(), null);
+
+		JournalArticleDisplay journalArticleDisplay =
+			_journalArticleLocalService.getArticleDisplay(
+				journalArticle.getGroupId(), journalArticle.getArticleId(),
+				null, null, _themeDisplay);
+
+		String content = journalArticleDisplay.getContent();
+
+		Assert.assertTrue(
+			content.contains("<dt class=\"text-capitalize\">${6*7}</dt>"));
 	}
 
 	private String _toJSON(FileEntry fileEntry) {
