@@ -7,6 +7,7 @@ package com.liferay.wiki.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
@@ -14,6 +15,7 @@ import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -23,7 +25,10 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.portal.kernel.workflow.WorkflowThreadLocal;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -34,6 +39,8 @@ import com.liferay.wiki.model.WikiPage;
 import com.liferay.wiki.service.WikiPageLocalService;
 import com.liferay.wiki.service.WikiPageService;
 import com.liferay.wiki.test.util.WikiTestUtil;
+
+import java.util.List;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -166,6 +173,43 @@ public class WikiPageServiceTest {
 				_node.getNodeId(), parentPage.getTitle()));
 
 		_testDeletePageAttachments();
+	}
+
+	@Test
+	public void testGetPages() throws Exception {
+		WikiPage approvedPage = WikiTestUtil.addPage(
+			_group.getGroupId(), _node.getNodeId(), true);
+
+		WikiPage page = _addPendingPage();
+
+		Assert.assertEquals(WorkflowConstants.STATUS_PENDING, page.getStatus());
+
+		_user = UserTestUtil.addUser();
+
+		_userLocalService.addGroupUser(_group.getGroupId(), _user);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			_assertGetPages(page, false);
+
+			List<WikiPage> pages = _wikiPageService.getPages(
+				_group.getGroupId(), _node.getNodeId(), true, _user.getUserId(),
+				false, WorkflowConstants.STATUS_ANY, QueryUtil.ALL_POS,
+				QueryUtil.ALL_POS, null);
+
+			Assert.assertFalse(pages.contains(approvedPage));
+
+			pages = _wikiPageService.getPages(
+				_group.getGroupId(), _node.getNodeId(), true,
+				TestPropsValues.getUserId(), false,
+				WorkflowConstants.STATUS_ANY, QueryUtil.ALL_POS,
+				QueryUtil.ALL_POS, null);
+
+			Assert.assertTrue(pages.contains(approvedPage));
+		}
+
+		_assertGetPages(page, true);
 	}
 
 	@Test
@@ -325,6 +369,85 @@ public class WikiPageServiceTest {
 		}
 	}
 
+	private WikiPage _addPendingPage() throws Exception {
+		_workflowDefinitionLinkLocalService.updateWorkflowDefinitionLink(
+			TestPropsValues.getUserId(), TestPropsValues.getCompanyId(),
+			_group.getGroupId(), WikiPage.class.getName(), 0, 0,
+			"Single Approver", 1);
+
+		boolean workflowEnabled = WorkflowThreadLocal.isEnabled();
+
+		try {
+			WorkflowThreadLocal.setEnabled(true);
+
+			ServiceContext serviceContext =
+				ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+			serviceContext.setCommand(Constants.ADD);
+			serviceContext.setLayoutFullURL("http://localhost");
+			serviceContext.setWorkflowAction(WorkflowConstants.ACTION_PUBLISH);
+
+			return _wikiPageLocalService.addPage(
+				TestPropsValues.getUserId(), _node.getNodeId(),
+				RandomTestUtil.randomString(),
+				WikiPageConstants.VERSION_DEFAULT,
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				false, "creole", true, null, null, serviceContext);
+		}
+		finally {
+			WorkflowThreadLocal.setEnabled(workflowEnabled);
+		}
+	}
+
+	private void _assertGetPages(WikiPage page, boolean visible)
+		throws Exception {
+
+		List<WikiPage> pages = _wikiPageService.getPages(
+			_group.getGroupId(), 0, _node.getNodeId(),
+			WorkflowConstants.STATUS_PENDING, QueryUtil.ALL_POS,
+			QueryUtil.ALL_POS);
+
+		Assert.assertEquals(visible, pages.contains(page));
+		Assert.assertEquals(
+			pages.size(),
+			_wikiPageService.getPagesCount(
+				_group.getGroupId(), 0, _node.getNodeId(),
+				WorkflowConstants.STATUS_PENDING));
+
+		pages = _wikiPageService.getPages(
+			_group.getGroupId(), _node.getNodeId(), false,
+			WorkflowConstants.STATUS_ANY, QueryUtil.ALL_POS, QueryUtil.ALL_POS,
+			null);
+
+		Assert.assertEquals(visible, pages.contains(page));
+
+		pages = _wikiPageService.getPages(
+			_group.getGroupId(), _node.getNodeId(), false, 0, true,
+			WorkflowConstants.STATUS_PENDING, QueryUtil.ALL_POS,
+			QueryUtil.ALL_POS, null);
+
+		Assert.assertEquals(visible, pages.contains(page));
+		Assert.assertEquals(
+			pages.size(),
+			_wikiPageService.getPagesCount(
+				_group.getGroupId(), _node.getNodeId(), false, 0, true,
+				WorkflowConstants.STATUS_PENDING));
+
+		pages = _wikiPageService.getPages(
+			_group.getGroupId(), _node.getNodeId(), false,
+			TestPropsValues.getUserId(), true,
+			WorkflowConstants.STATUS_APPROVED, QueryUtil.ALL_POS,
+			QueryUtil.ALL_POS, null);
+
+		Assert.assertEquals(visible, pages.contains(page));
+		Assert.assertEquals(
+			pages.size(),
+			_wikiPageService.getPagesCount(
+				_group.getGroupId(), _node.getNodeId(), false,
+				TestPropsValues.getUserId(), true,
+				WorkflowConstants.STATUS_APPROVED));
+	}
+
 	private void _copyPageAttachments(WikiPage page, WikiPage templatePage)
 		throws Exception {
 
@@ -468,5 +591,9 @@ public class WikiPageServiceTest {
 
 	@Inject
 	private WikiPageService _wikiPageService;
+
+	@Inject
+	private WorkflowDefinitionLinkLocalService
+		_workflowDefinitionLinkLocalService;
 
 }
