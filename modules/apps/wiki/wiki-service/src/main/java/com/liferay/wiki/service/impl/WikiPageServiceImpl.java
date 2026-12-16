@@ -570,6 +570,18 @@ public class WikiPageServiceImpl extends WikiPageServiceBaseImpl {
 		_wikiNodeModelResourcePermission.check(
 			getPermissionChecker(), nodeId, ActionKeys.VIEW);
 
+		if ((status != WorkflowConstants.STATUS_APPROVED) &&
+			!_isContentReviewer(groupId)) {
+
+			QueryDefinition<WikiPage> queryDefinition = new QueryDefinition<>(
+				status, 0, false, start, end, orderByComparator);
+
+			_restrictQueryDefinition(queryDefinition);
+
+			return wikiPageFinder.filterFindByG_N_H_S(
+				groupId, nodeId, head, queryDefinition);
+		}
+
 		if (status == WorkflowConstants.STATUS_ANY) {
 			return wikiPagePersistence.filterFindByG_N_H(
 				groupId, nodeId, head, start, end, orderByComparator);
@@ -596,6 +608,10 @@ public class WikiPageServiceImpl extends WikiPageServiceBaseImpl {
 		queryDefinition.setOrderByComparator(orderByComparator);
 		queryDefinition.setStart(start);
 
+		if (!_isContentReviewer(groupId)) {
+			_restrictQueryDefinition(queryDefinition);
+		}
+
 		return wikiPageFinder.filterFindByG_N_H_S(
 			groupId, nodeId, head, queryDefinition);
 	}
@@ -608,6 +624,14 @@ public class WikiPageServiceImpl extends WikiPageServiceBaseImpl {
 
 		_wikiNodeModelResourcePermission.check(
 			getPermissionChecker(), nodeId, ActionKeys.VIEW);
+
+		if ((status != WorkflowConstants.STATUS_APPROVED) &&
+			!_isContentReviewer(groupId)) {
+
+			return wikiPagePersistence.filterFindByG_U_N_S(
+				groupId, getUserId(), nodeId, status, start, end,
+				PageCreateDateComparator.getInstance(false));
+		}
 
 		if (userId > 0) {
 			return wikiPagePersistence.filterFindByG_U_N_S(
@@ -643,6 +667,10 @@ public class WikiPageServiceImpl extends WikiPageServiceBaseImpl {
 		QueryDefinition<WikiPage> queryDefinition = new QueryDefinition<>(
 			status, userId, includeOwner);
 
+		if (!_isContentReviewer(groupId)) {
+			_restrictQueryDefinition(queryDefinition);
+		}
+
 		return wikiPageFinder.filterCountByG_N_H_S(
 			groupId, nodeId, head, queryDefinition);
 	}
@@ -653,6 +681,13 @@ public class WikiPageServiceImpl extends WikiPageServiceBaseImpl {
 
 		_wikiNodeModelResourcePermission.check(
 			getPermissionChecker(), nodeId, ActionKeys.VIEW);
+
+		if ((status != WorkflowConstants.STATUS_APPROVED) &&
+			!_isContentReviewer(groupId)) {
+
+			return wikiPagePersistence.filterCountByG_U_N_S(
+				groupId, getUserId(), nodeId, status);
+		}
 
 		if (userId > 0) {
 			return wikiPagePersistence.filterCountByG_U_N_S(
@@ -1095,6 +1130,52 @@ public class WikiPageServiceImpl extends WikiPageServiceBaseImpl {
 
 		return _wikiPageModelResourcePermission.contains(
 			permissionChecker, page, ActionKeys.VIEW);
+	}
+
+	private boolean _isContentReviewer(long groupId) throws PortalException {
+		PermissionChecker permissionChecker = getPermissionChecker();
+
+		return permissionChecker.isContentReviewer(
+			permissionChecker.getCompanyId(), groupId);
+	}
+
+	private void _restrictQueryDefinition(
+			QueryDefinition<WikiPage> queryDefinition)
+		throws PortalException {
+
+		if ((queryDefinition.getStatus() ==
+				WorkflowConstants.STATUS_APPROVED) &&
+			!queryDefinition.isExcludeStatus()) {
+
+			if (queryDefinition.isIncludeOwner() &&
+				(queryDefinition.getOwnerUserId() > 0)) {
+
+				queryDefinition.setOwnerUserId(getUserId());
+			}
+
+			return;
+		}
+
+		if (queryDefinition.isExcludeStatus() &&
+			!queryDefinition.isIncludeOwner() &&
+			(queryDefinition.getOwnerUserId() > 0)) {
+
+			if (queryDefinition.getOwnerUserId() != getUserId()) {
+				queryDefinition.setStatus(WorkflowConstants.STATUS_APPROVED);
+			}
+
+			return;
+		}
+
+		queryDefinition.setOwnerUserId(getUserId());
+
+		if (queryDefinition.isExcludeStatus()) {
+			queryDefinition.setIncludeOwner(true);
+			queryDefinition.setStatus(WorkflowConstants.STATUS_APPROVED, false);
+		}
+		else {
+			queryDefinition.setIncludeOwner(false);
+		}
 	}
 
 	@Reference
