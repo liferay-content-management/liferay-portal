@@ -36,15 +36,17 @@ if (Validator.isNotNull(backURL)) {
 			AssetRenderer<?> assetRenderer = mySavedContentDisplayContext.getAssetRenderer(savedContentEntry.getClassName(), savedContentEntry.getClassPK());
 
 			String assetTitle = mySavedContentDisplayContext.getAssetTitle(assetRenderer);
+
+			String modelResource = ResourceActionsUtil.getModelResource(locale, savedContentEntry.getClassName());
 			%>
 
 			<liferay-ui:search-container-column-text
 				cssClass="table-cell-expand"
 			>
 				<p class="list-group-title"><%= assetTitle %></p>
-				<p class="list-group-subtitle"><%= ResourceActionsUtil.getModelResource(locale, savedContentEntry.getClassName()) %></p>
+				<p class="list-group-subtitle"><%= modelResource %></p>
 
-				<c:if test="<%= !mySavedContentDisplayContext.isVisible(assetRenderer) %>">
+				<c:if test="<%= mySavedContentDisplayContext.isStatusExpiredOrInTrash(assetRenderer) %>">
 					<liferay-portal-workflow:status
 						showStatusLabel="<%= false %>"
 						status="<%= assetRenderer.getStatus() %>"
@@ -72,7 +74,7 @@ if (Validator.isNotNull(backURL)) {
 				</c:if>
 
 				<clay:link
-					aria-label='<%= LanguageUtil.format(request, "remove-x", HtmlUtil.escapeAttribute(assetTitle)) %>'
+					aria-label='<%= LanguageUtil.format(request, "remove-x", HtmlUtil.escapeAttribute(Validator.isNull(assetTitle) ? modelResource : assetTitle)) %>'
 					borderless="<%= true %>"
 					cssClass="lfr-portal-tooltip"
 					displayType="secondary"
@@ -80,7 +82,7 @@ if (Validator.isNotNull(backURL)) {
 					icon="trash"
 					monospaced="<%= true %>"
 					small="<%= true %>"
-					title='<%= LanguageUtil.format(request, "remove-x", HtmlUtil.escapeAttribute(assetTitle)) %>'
+					title='<%= LanguageUtil.format(request, "remove-x", HtmlUtil.escapeAttribute(Validator.isNull(assetTitle) ? modelResource : assetTitle)) %>'
 					type="button"
 				/>
 			</liferay-ui:search-container-column-text>

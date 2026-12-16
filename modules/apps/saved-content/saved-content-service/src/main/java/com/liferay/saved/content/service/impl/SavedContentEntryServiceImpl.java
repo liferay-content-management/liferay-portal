@@ -5,10 +5,16 @@
 
 package com.liferay.saved.content.service.impl;
 
+import com.liferay.info.item.InfoItemReference;
+import com.liferay.info.item.InfoItemServiceRegistry;
+import com.liferay.info.item.provider.InfoItemPermissionProvider;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermissionRegistryUtil;
 import com.liferay.portal.kernel.security.permission.resource.PortletResourcePermission;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -44,8 +50,15 @@ public class SavedContentEntryServiceImpl
 			ServiceContext serviceContext)
 		throws PortalException {
 
+		PermissionChecker permissionChecker = getPermissionChecker();
+
 		_portletResourcePermission.check(
-			getPermissionChecker(), groupId, ActionKeys.ADD_ENTRY);
+			permissionChecker, groupId, ActionKeys.ADD_ENTRY);
+
+		if (!_hasViewPermission(className, classPK, permissionChecker)) {
+			throw new PrincipalException.MustHavePermission(
+				permissionChecker, className, classPK, ActionKeys.VIEW);
+		}
 
 		return savedContentEntryLocalService.addSavedContentEntry(
 			getUserId(), groupId, className, classPK, serviceContext);
@@ -124,8 +137,39 @@ public class SavedContentEntryServiceImpl
 		return savedContentEntry;
 	}
 
+	private boolean _hasViewPermission(
+			String className, long classPK, PermissionChecker permissionChecker)
+		throws PortalException {
+
+		ModelResourcePermission<?> modelResourcePermission =
+			ModelResourcePermissionRegistryUtil.getModelResourcePermission(
+				className);
+
+		if ((modelResourcePermission != null) &&
+			modelResourcePermission.contains(
+				permissionChecker, classPK, ActionKeys.VIEW)) {
+
+			return true;
+		}
+
+		InfoItemPermissionProvider<?> infoItemPermissionProvider =
+			_infoItemServiceRegistry.getFirstInfoItemService(
+				InfoItemPermissionProvider.class, className);
+
+		if (infoItemPermissionProvider == null) {
+			return false;
+		}
+
+		return infoItemPermissionProvider.hasPermission(
+			permissionChecker, new InfoItemReference(className, classPK),
+			ActionKeys.VIEW);
+	}
+
 	@Reference
 	private ClassNameLocalService _classNameLocalService;
+
+	@Reference
+	private InfoItemServiceRegistry _infoItemServiceRegistry;
 
 	@Reference(
 		target = "(resource.name=" + SavedContentConstants.RESOURCE_NAME + ")"

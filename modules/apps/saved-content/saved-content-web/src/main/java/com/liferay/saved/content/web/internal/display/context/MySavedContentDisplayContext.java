@@ -8,7 +8,12 @@ package com.liferay.saved.content.web.internal.display.context;
 import com.liferay.asset.kernel.AssetRendererFactoryRegistryUtil;
 import com.liferay.asset.kernel.model.AssetRenderer;
 import com.liferay.asset.kernel.model.AssetRendererFactory;
+import com.liferay.info.exception.InfoItemPermissionException;
+import com.liferay.info.item.InfoItemReference;
+import com.liferay.info.item.InfoItemServiceRegistryUtil;
+import com.liferay.info.item.provider.InfoItemPermissionProvider;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.search.SearchContainer;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
@@ -17,6 +22,7 @@ import com.liferay.portal.kernel.portlet.LiferayPortletRequest;
 import com.liferay.portal.kernel.portlet.LiferayPortletResponse;
 import com.liferay.portal.kernel.portlet.PortletURLFactoryUtil;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.JavaConstants;
@@ -99,6 +105,10 @@ public class MySavedContentDisplayContext {
 			return null;
 		}
 
+		if (!_hasViewPermission(assetRenderer)) {
+			return StringPool.BLANK;
+		}
+
 		return HtmlUtil.escape(
 			assetRenderer.getTitle(_themeDisplay.getLocale()));
 	}
@@ -154,10 +164,24 @@ public class MySavedContentDisplayContext {
 			_themeDisplay.getURLCurrent());
 	}
 
-	public boolean isVisible(AssetRenderer<?> assetRenderer) {
+	public boolean isStatusExpiredOrInTrash(AssetRenderer<?> assetRenderer) {
+		if ((assetRenderer != null) &&
+			((assetRenderer.getStatus() == WorkflowConstants.STATUS_EXPIRED) ||
+			 (assetRenderer.getStatus() ==
+				 WorkflowConstants.STATUS_IN_TRASH))) {
+
+			return true;
+		}
+
+		return false;
+	}
+
+	public boolean isVisible(AssetRenderer<?> assetRenderer)
+		throws PortalException {
+
 		if ((assetRenderer == null) ||
-			(assetRenderer.getStatus() == WorkflowConstants.STATUS_EXPIRED) ||
-			(assetRenderer.getStatus() == WorkflowConstants.STATUS_IN_TRASH)) {
+			isStatusExpiredOrInTrash(assetRenderer) ||
+			!_hasViewPermission(assetRenderer)) {
 
 			return false;
 		}
@@ -177,6 +201,39 @@ public class MySavedContentDisplayContext {
 		).buildPortletURL();
 
 		return _portletURL;
+	}
+
+	private boolean _hasViewPermission(AssetRenderer<?> assetRenderer)
+		throws PortalException {
+
+		if (assetRenderer.hasViewPermission(
+				_themeDisplay.getPermissionChecker())) {
+
+			return true;
+		}
+
+		InfoItemPermissionProvider<?> infoItemPermissionProvider =
+			InfoItemServiceRegistryUtil.getFirstInfoItemService(
+				InfoItemPermissionProvider.class, assetRenderer.getClassName());
+
+		if (infoItemPermissionProvider == null) {
+			return false;
+		}
+
+		try {
+			return infoItemPermissionProvider.hasPermission(
+				_themeDisplay.getPermissionChecker(),
+				new InfoItemReference(
+					assetRenderer.getClassName(), assetRenderer.getClassPK()),
+				ActionKeys.VIEW);
+		}
+		catch (InfoItemPermissionException infoItemPermissionException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(infoItemPermissionException);
+			}
+
+			return false;
+		}
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
