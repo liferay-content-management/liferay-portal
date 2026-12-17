@@ -237,3 +237,109 @@ test(
 		}
 	}
 );
+
+test(
+	'Info Panel Comments reject add, edit and delete requests without a CSRF token',
+	{tag: ['@LPD-120911']},
+	async ({apiHelpers, assetsPage, infoPanelPage, page}) => {
+		const space = await apiHelpers.headlessAssetLibrary.createSpace();
+
+		const title = `title ${getRandomString()}`;
+
+		await apiHelpers.objectEntry.postObjectEntry(
+			{
+				objectEntryFolderExternalReferenceCode: 'L_CONTENTS',
+				title,
+			},
+			'cms/basic-web-contents',
+			space.name
+		);
+
+		const openCommentsPanel = async () => {
+			await assetsPage.gotoAll();
+
+			await assetsPage.execItemAction({
+				action: 'Show Details',
+				filter: title,
+			});
+
+			await infoPanelPage.selectTab('Comments').click();
+		};
+
+		await openCommentsPanel();
+
+		const editor = page.getByLabel('Add Comment.');
+
+		await editor.click();
+
+		const commentBody = getRandomString();
+
+		await page.keyboard.type(commentBody);
+
+		const addCommentRequestPromise = page.waitForRequest((request) =>
+			request.url().includes('/add_content_item_comment')
+		);
+
+		await page.getByRole('button', {name: 'Save'}).click();
+
+		const addCommentRequest = await addCommentRequestPromise;
+
+		expect(
+			await addCommentRequest.headerValue('x-csrf-token')
+		).toBeTruthy();
+
+		const comment = page.locator('article').filter({hasText: commentBody});
+
+		await expect(comment).toBeVisible();
+
+		const addCommentURL = addCommentRequest.url();
+
+		const addedCommentBody = getRandomString();
+
+		await test.step('Add a comment without a CSRF token', async () => {
+			const response = await page.request.post(addCommentURL, {
+				form: {body: addedCommentBody},
+			});
+
+			expect(response.ok()).toBe(false);
+		});
+
+		const addCommentResponse = await addCommentRequest.response();
+
+		const {commentId} = await addCommentResponse.json();
+
+		const editedCommentBody = getRandomString();
+
+		await test.step('Edit the comment without a CSRF token', async () => {
+			const response = await page.request.post(
+				addCommentURL.replace(
+					'/add_content_item_comment',
+					'/edit_content_item_comment'
+				),
+				{form: {body: editedCommentBody, commentId}}
+			);
+
+			expect(await response.json()).toHaveProperty('error');
+		});
+
+		await test.step('Delete the comment without a CSRF token', async () => {
+			const response = await page.request.post(
+				addCommentURL.replace(
+					'/add_content_item_comment',
+					'/delete_content_item_comment'
+				),
+				{form: {commentId}}
+			);
+
+			expect(await response.json()).toHaveProperty('error');
+		});
+
+		await test.step('The comments remain unchanged', async () => {
+			await openCommentsPanel();
+
+			await expect(comment).toBeVisible();
+			await expect(page.getByText(addedCommentBody)).toBeHidden();
+			await expect(page.getByText(editedCommentBody)).toBeHidden();
+		});
+	}
+);

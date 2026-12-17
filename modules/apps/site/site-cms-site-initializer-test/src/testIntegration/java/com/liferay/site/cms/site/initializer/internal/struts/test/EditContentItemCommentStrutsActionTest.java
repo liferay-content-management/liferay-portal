@@ -37,6 +37,8 @@ import com.liferay.portal.kernel.model.UserGroup;
 import com.liferay.portal.kernel.model.UserNotificationDeliveryConstants;
 import com.liferay.portal.kernel.model.UserNotificationEvent;
 import com.liferay.portal.kernel.model.WorkflowDefinitionLink;
+import com.liferay.portal.kernel.security.auth.AuthTokenUtil;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
@@ -51,6 +53,7 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.UserNotificationEventLocalService;
 import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalService;
 import com.liferay.portal.kernel.struts.StrutsAction;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -106,6 +109,7 @@ public class EditContentItemCommentStrutsActionTest {
 			SynchronousMailTestRule.INSTANCE);
 
 	@Test
+	@TestInfo("LPD-120911")
 	public void testExecute() throws Exception {
 		_testExecuteWithAnotherObjectEntry();
 		_testExecuteWithJSONContentType();
@@ -113,6 +117,7 @@ public class EditContentItemCommentStrutsActionTest {
 		_testExecuteWithMentionedUserWithoutViewPermission();
 		_testExecuteWithMentionedUsers();
 		_testExecuteWithWorkflow();
+		_testExecuteWithoutCSRFToken();
 	}
 
 	private DepotEntry _addDepotEntry() throws Exception {
@@ -242,6 +247,8 @@ public class EditContentItemCommentStrutsActionTest {
 			"classPK", String.valueOf(objectEntry.getObjectEntryId()));
 		mockHttpServletRequest.setParameter(
 			"commentId", String.valueOf(commentId));
+		mockHttpServletRequest.setParameter(
+			"p_auth", AuthTokenUtil.getToken(mockHttpServletRequest));
 		mockHttpServletRequest.setRequestURI(layout.getFriendlyURL());
 
 		PermissionChecker permissionChecker =
@@ -396,6 +403,8 @@ public class EditContentItemCommentStrutsActionTest {
 
 		mockHttpServletRequest.setParameter(
 			"commentId", String.valueOf(RandomTestUtil.nextLong()));
+		mockHttpServletRequest.setParameter(
+			"p_auth", AuthTokenUtil.getToken(mockHttpServletRequest));
 
 		MockHttpServletResponse mockHttpServletResponse =
 			new MockHttpServletResponse();
@@ -793,6 +802,41 @@ public class EditContentItemCommentStrutsActionTest {
 		_userLocalService.deleteUser(user2);
 		_workflowDefinitionLinkLocalService.deleteWorkflowDefinitionLink(
 			workflowDefinitionLink);
+	}
+
+	private void _testExecuteWithoutCSRFToken() throws Exception {
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		ThemeDisplay themeDisplay = new ThemeDisplay();
+
+		themeDisplay.setLocale(LocaleUtil.US);
+
+		mockHttpServletRequest.setAttribute(
+			WebKeys.THEME_DISPLAY, themeDisplay);
+
+		AuthTokenUtil.getToken(mockHttpServletRequest);
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.site.cms.site.initializer.internal.struts." +
+					"EditContentItemCommentStrutsAction",
+				LoggerTestUtil.ERROR)) {
+
+			_editContentItemCommentStrutsAction.execute(
+				mockHttpServletRequest, new MockHttpServletResponse());
+
+			List<LogEntry> logEntries = logCapture.getLogEntries();
+
+			LogEntry logEntry = logEntries.get(0);
+
+			Throwable throwable = logEntry.getThrowable();
+
+			Assert.assertEquals(
+				PrincipalException.MustHaveValidCSRFToken.class,
+				throwable.getClass());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
+		}
 	}
 
 	@Inject

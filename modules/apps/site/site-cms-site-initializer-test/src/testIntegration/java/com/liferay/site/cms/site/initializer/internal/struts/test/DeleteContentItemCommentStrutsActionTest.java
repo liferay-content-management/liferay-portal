@@ -35,6 +35,8 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.UserNotificationEvent;
 import com.liferay.portal.kernel.notifications.UserNotificationFeedEntry;
 import com.liferay.portal.kernel.notifications.UserNotificationManagerUtil;
+import com.liferay.portal.kernel.security.auth.AuthTokenUtil;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
@@ -46,6 +48,7 @@ import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.UserNotificationEventLocalService;
 import com.liferay.portal.kernel.struts.StrutsAction;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -60,6 +63,9 @@ import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.WebKeys;
+import com.liferay.portal.test.log.LogCapture;
+import com.liferay.portal.test.log.LogEntry;
+import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -97,11 +103,13 @@ public class DeleteContentItemCommentStrutsActionTest {
 			SynchronousMailTestRule.INSTANCE);
 
 	@Test
+	@TestInfo("LPD-120911")
 	public void testExecute() throws Exception {
 		_testExecuteMigratesSubscriptionsWhenRootCommentWithSingleReplyIsDeleted();
 		_testExecuteMigratesSubscriptionsWhenRootCommentWithTwoRepliesIsDeleted();
 		_testExecuteWithCMSObjectDefinition();
 		_testExecuteWithCompanyScopedObjectDefinition();
+		_testExecuteWithoutCSRFToken();
 	}
 
 	private Role _addViewRole(ObjectEntry objectEntry, User user)
@@ -142,6 +150,8 @@ public class DeleteContentItemCommentStrutsActionTest {
 
 		mockHttpServletRequest.setParameter(
 			"classPK", String.valueOf(objectEntry.getObjectEntryId()));
+		mockHttpServletRequest.setParameter(
+			"p_auth", AuthTokenUtil.getToken(mockHttpServletRequest));
 		mockHttpServletRequest.setParameters(parameters);
 		mockHttpServletRequest.setRequestURI(layout.getFriendlyURL());
 
@@ -517,6 +527,41 @@ public class DeleteContentItemCommentStrutsActionTest {
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);
 		_roleLocalService.deleteRole(role);
 		_userLocalService.deleteUser(user);
+	}
+
+	private void _testExecuteWithoutCSRFToken() throws Exception {
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		ThemeDisplay themeDisplay = new ThemeDisplay();
+
+		themeDisplay.setLocale(LocaleUtil.US);
+
+		mockHttpServletRequest.setAttribute(
+			WebKeys.THEME_DISPLAY, themeDisplay);
+
+		AuthTokenUtil.getToken(mockHttpServletRequest);
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.site.cms.site.initializer.internal.struts." +
+					"DeleteContentItemCommentStrutsAction",
+				LoggerTestUtil.ERROR)) {
+
+			_deleteContentItemCommentStrutsAction.execute(
+				mockHttpServletRequest, new MockHttpServletResponse());
+
+			List<LogEntry> logEntries = logCapture.getLogEntries();
+
+			LogEntry logEntry = logEntries.get(0);
+
+			Throwable throwable = logEntry.getThrowable();
+
+			Assert.assertEquals(
+				PrincipalException.MustHaveValidCSRFToken.class,
+				throwable.getClass());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
+		}
 	}
 
 	@Inject(filter = "path=/cms/add_content_item_comment")

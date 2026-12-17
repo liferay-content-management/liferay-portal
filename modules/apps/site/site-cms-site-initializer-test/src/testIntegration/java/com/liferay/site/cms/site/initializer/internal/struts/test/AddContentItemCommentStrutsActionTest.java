@@ -41,6 +41,8 @@ import com.liferay.portal.kernel.model.UserNotificationDeliveryConstants;
 import com.liferay.portal.kernel.model.UserNotificationEvent;
 import com.liferay.portal.kernel.notifications.UserNotificationFeedEntry;
 import com.liferay.portal.kernel.notifications.UserNotificationManagerUtil;
+import com.liferay.portal.kernel.security.auth.AuthTokenUtil;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
@@ -113,7 +115,7 @@ public class AddContentItemCommentStrutsActionTest {
 			SynchronousMailTestRule.INSTANCE);
 
 	@Test
-	@TestInfo("LPD-119854")
+	@TestInfo({"LPD-119854", "LPD-120911"})
 	public void testExecute() throws Exception {
 		_testExecuteDoesNotCreateAssetSubscription();
 		_testExecuteDoesNotDuplicateSubscription();
@@ -133,6 +135,7 @@ public class AddContentItemCommentStrutsActionTest {
 		_testExecuteWithMentionedUserOutsideSpace();
 		_testExecuteWithMentionedUserWithoutViewPermission();
 		_testExecuteWithMentionedUsers();
+		_testExecuteWithoutCSRFToken();
 		_testExecuteWithoutModelResource();
 	}
 
@@ -266,6 +269,8 @@ public class AddContentItemCommentStrutsActionTest {
 		mockHttpServletRequest.setParameter("body", body);
 		mockHttpServletRequest.setParameter("className", className);
 		mockHttpServletRequest.setParameter("classPK", String.valueOf(classPK));
+		mockHttpServletRequest.setParameter(
+			"p_auth", AuthTokenUtil.getToken(mockHttpServletRequest));
 		mockHttpServletRequest.setParameter(
 			"parentCommentId", String.valueOf(parentCommentId));
 		mockHttpServletRequest.setRequestURI(layout.getFriendlyURL());
@@ -1291,6 +1296,18 @@ public class AddContentItemCommentStrutsActionTest {
 		_roleLocalService.deleteRole(role2);
 		_userLocalService.deleteUser(user1);
 		_userLocalService.deleteUser(user2);
+	}
+
+	private void _testExecuteWithoutCSRFToken() throws Exception {
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		AuthTokenUtil.getToken(mockHttpServletRequest);
+
+		Assert.assertThrows(
+			PrincipalException.MustHaveValidCSRFToken.class,
+			() -> _addContentItemCommentStrutsAction.execute(
+				mockHttpServletRequest, new MockHttpServletResponse()));
 	}
 
 	private void _testExecuteWithoutModelResource() throws Exception {
