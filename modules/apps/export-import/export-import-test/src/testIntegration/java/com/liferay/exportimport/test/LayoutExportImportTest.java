@@ -1292,7 +1292,7 @@ public class LayoutExportImportTest extends BaseExportImportTestCase {
 				"articleExternalReferenceCode",
 				new String[] {journalArticle.getExternalReferenceCode()}
 			).put(
-				"groupExternalReferenceCode",
+				"articleGroupExternalReferenceCode",
 				new String[] {group.getExternalReferenceCode()}
 			).build());
 

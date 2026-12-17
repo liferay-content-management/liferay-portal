@@ -47,8 +47,8 @@ test(
 				getWidgetDefinition({
 					id: getRandomString(),
 					widgetConfig: {
+						articleGroupId: String(site.id),
 						articleId: webContent.key,
-						groupId: String(site.id),
 					},
 					widgetName:
 						'com_liferay_journal_content_web_portlet_JournalContentPortlet',

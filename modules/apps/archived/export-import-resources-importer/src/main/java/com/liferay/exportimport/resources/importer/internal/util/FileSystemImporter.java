@@ -1602,9 +1602,9 @@ public class FileSystemImporter extends BaseImporter {
 		).put(
 			"portletPreferences",
 			JSONUtil.put(
-				"articleId", journalArticleId
+				"articleGroupId", groupId
 			).put(
-				"groupId", groupId
+				"articleId", journalArticleId
 			).put(
 				"portletSetupPortletDecoratorId", "borderless"
 			)

@@ -149,11 +149,12 @@ public class UpdateArticleMVCActionCommand extends BaseMVCActionCommand {
 
 				if (group != null) {
 					portletPreferences.setValue(
-						"groupExternalReferenceCode",
+						"articleGroupExternalReferenceCode",
 						group.getExternalReferenceCode());
 				}
 				else {
-					portletPreferences.reset("groupExternalReferenceCode");
+					portletPreferences.reset(
+						"articleGroupExternalReferenceCode");
 				}
 
 				portletPreferences.setValue(

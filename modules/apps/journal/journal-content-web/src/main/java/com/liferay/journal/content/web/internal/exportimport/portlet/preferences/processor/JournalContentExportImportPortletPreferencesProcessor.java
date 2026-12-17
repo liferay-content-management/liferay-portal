@@ -86,7 +86,8 @@ public class JournalContentExportImportPortletPreferencesProcessor
 
 		_exportImportPortletPreferencesProcessorHelper.
 			updateGroupExportPortletPreferencesExternalReferenceCode(
-				companyId, "groupExternalReferenceCode", portletPreferences);
+				companyId, "articleGroupExternalReferenceCode",
+				portletPreferences);
 	}
 
 	@Override
@@ -128,7 +129,7 @@ public class JournalContentExportImportPortletPreferencesProcessor
 				_portletLocalService.getPortletById(
 					portletDataContext.getCompanyId(),
 					portletDataContext.getPortletId()),
-				portletPreferences, "groupExternalReferenceCode",
+				portletPreferences, "articleGroupExternalReferenceCode",
 				Group.class.getName());
 		}
 		catch (Exception exception) {
@@ -152,7 +153,21 @@ public class JournalContentExportImportPortletPreferencesProcessor
 
 		_exportImportPortletPreferencesProcessorHelper.
 			updateGroupImportPortletPreferencesExternalReferenceCode(
-				companyId, "groupExternalReferenceCode", portletPreferences);
+				companyId, "articleGroupExternalReferenceCode",
+				portletPreferences);
+	}
+
+	@Override
+	public void processImportPortletPreferences(
+			long companyId, PortletPreferences portletPreferences,
+			boolean staging)
+		throws PortletDataException {
+
+		_updateRenamedPortletPreferences(portletPreferences);
+
+		if (staging) {
+			processImportPortletPreferences(companyId, portletPreferences);
+		}
 	}
 
 	@Override
@@ -171,6 +186,8 @@ public class JournalContentExportImportPortletPreferencesProcessor
 				PortletDataException.IMPORT_PORTLET_PERMISSIONS);
 		}
 
+		_updateRenamedPortletPreferences(portletPreferences);
+
 		try {
 			Company company = _companyLocalService.getCompanyById(
 				portletDataContext.getCompanyId());
@@ -179,7 +196,7 @@ public class JournalContentExportImportPortletPreferencesProcessor
 
 			updateImportPortletPreferencesExternalReferenceCodes(
 				portletDataContext, portletPreferences,
-				"groupExternalReferenceCode", Group.class,
+				"articleGroupExternalReferenceCode", Group.class,
 				companyGroup.getGroupId());
 
 			return portletPreferences;
@@ -347,16 +364,17 @@ public class JournalContentExportImportPortletPreferencesProcessor
 		PortletDataContext portletDataContext,
 		PortletPreferences portletPreferences) {
 
-		String groupExternalReferenceCode = portletPreferences.getValue(
-			"groupExternalReferenceCode", null);
+		String articleGroupExternalReferenceCode = portletPreferences.getValue(
+			"articleGroupExternalReferenceCode", null);
 
-		if (Validator.isNull(groupExternalReferenceCode)) {
+		if (Validator.isNull(articleGroupExternalReferenceCode)) {
 			return _groupLocalService.fetchGroup(
 				portletDataContext.getScopeGroupId());
 		}
 
 		return _groupLocalService.fetchGroupByExternalReferenceCode(
-			groupExternalReferenceCode, portletDataContext.getCompanyId());
+			articleGroupExternalReferenceCode,
+			portletDataContext.getCompanyId());
 	}
 
 	private PortletDataException _getPortletDataException(
@@ -377,40 +395,88 @@ public class JournalContentExportImportPortletPreferencesProcessor
 		throws PortletDataException {
 
 		String articleId = portletPreferences.getValue("articleId", null);
-		long groupId = GetterUtil.getLong(
-			portletPreferences.getValue("groupId", null));
 
-		if (Validator.isNull(articleId) || (groupId <= 0)) {
+		if (Validator.isNull(articleId)) {
 			return;
 		}
 
-		Group group = _groupLocalService.fetchGroup(groupId);
+		long articleGroupId = GetterUtil.getLong(
+			portletPreferences.getValue("articleGroupId", null));
+
+		if (articleGroupId <= 0) {
+			articleGroupId = GetterUtil.getLong(
+				portletPreferences.getValue("groupId", null));
+		}
+
+		if (articleGroupId <= 0) {
+			return;
+		}
+
+		Group group = _groupLocalService.fetchGroup(articleGroupId);
 
 		if (group == null) {
 			return;
 		}
 
 		JournalArticle article = _journalArticleLocalService.fetchArticle(
-			groupId, articleId);
+			articleGroupId, articleId);
 
 		if (article == null) {
 			return;
 		}
 
 		try {
+			portletPreferences.reset("articleGroupId");
 			portletPreferences.reset("articleId");
 			portletPreferences.reset("groupId");
 			portletPreferences.setValue(
 				"articleExternalReferenceCode",
 				article.getExternalReferenceCode());
 			portletPreferences.setValue(
-				"groupExternalReferenceCode", group.getExternalReferenceCode());
+				"articleGroupExternalReferenceCode",
+				group.getExternalReferenceCode());
 		}
 		catch (ReadOnlyException readOnlyException) {
 			throw _getPortletDataException(
 				readOnlyException,
 				"Unable to update portlet preferences during export",
 				PortletDataException.EXPORT_PORTLET_DATA);
+		}
+	}
+
+	private void _updateRenamedPortletPreference(
+			String newKey, String oldKey, PortletPreferences portletPreferences)
+		throws ReadOnlyException {
+
+		String value = portletPreferences.getValue(oldKey, null);
+
+		if (value == null) {
+			return;
+		}
+
+		portletPreferences.reset(oldKey);
+
+		if (Validator.isNull(portletPreferences.getValue(newKey, null))) {
+			portletPreferences.setValue(newKey, value);
+		}
+	}
+
+	private void _updateRenamedPortletPreferences(
+			PortletPreferences portletPreferences)
+		throws PortletDataException {
+
+		try {
+			_updateRenamedPortletPreference(
+				"articleGroupExternalReferenceCode",
+				"groupExternalReferenceCode", portletPreferences);
+			_updateRenamedPortletPreference(
+				"articleGroupId", "groupId", portletPreferences);
+		}
+		catch (ReadOnlyException readOnlyException) {
+			throw _getPortletDataException(
+				readOnlyException,
+				"Unable to update portlet preferences during import",
+				PortletDataException.IMPORT_PORTLET_DATA);
 		}
 	}
 

@@ -71,7 +71,8 @@ public class JournalContentPortletDataHandler extends BasePortletDataHandler {
 	@Activate
 	protected void activate() {
 		setDataLevel(DataLevel.PORTLET_INSTANCE);
-		setDataPortletPreferences("articleId", "ddmTemplateKey", "groupId");
+		setDataPortletPreferences(
+			"articleGroupId", "articleId", "ddmTemplateKey");
 		setExportPortletDataHandlerControls(
 			new PortletDataHandlerBoolean(
 				null, "selected-web-content", true, true, null,
@@ -95,9 +96,9 @@ public class JournalContentPortletDataHandler extends BasePortletDataHandler {
 		portletPreferences.setValue(
 			"articleExternalReferenceCode", StringPool.BLANK);
 		portletPreferences.setValue(
-			"ddmTemplateExternalReferenceCode", StringPool.BLANK);
+			"articleGroupExternalReferenceCode", StringPool.BLANK);
 		portletPreferences.setValue(
-			"groupExternalReferenceCode", StringPool.BLANK);
+			"ddmTemplateExternalReferenceCode", StringPool.BLANK);
 
 		return portletPreferences;
 	}

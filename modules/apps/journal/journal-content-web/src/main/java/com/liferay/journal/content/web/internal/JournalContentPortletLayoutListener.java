@@ -203,12 +203,13 @@ public class JournalContentPortletLayoutListener
 
 		long groupId = layout.getGroupId();
 
-		String groupExternalReferenceCode = GetterUtil.getString(
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+		String articleGroupExternalReferenceCode = GetterUtil.getString(
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 
-		if (Validator.isNotNull(groupExternalReferenceCode)) {
+		if (Validator.isNotNull(articleGroupExternalReferenceCode)) {
 			Group group = _groupLocalService.fetchGroupByExternalReferenceCode(
-				groupExternalReferenceCode, layout.getCompanyId());
+				articleGroupExternalReferenceCode, layout.getCompanyId());
 
 			if (group == null) {
 				return null;
