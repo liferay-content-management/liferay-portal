@@ -1994,14 +1994,15 @@ public class MBMessageLocalServiceImpl extends MBMessageLocalServiceBaseImpl {
 			MBMessage message, ServiceContext serviceContext)
 		throws PortalException {
 
-		String entryURL = GetterUtil.getString(
-			serviceContext.getAttribute("entryURL"));
+		String entryURL = _portal.escapeRedirect(
+			GetterUtil.getString(serviceContext.getAttribute("entryURL")));
 
 		if (Validator.isNotNull(entryURL)) {
 			return entryURL;
 		}
 
-		String link = GetterUtil.getString(serviceContext.getAttribute("link"));
+		String link = _portal.escapeRedirect(
+			GetterUtil.getString(serviceContext.getAttribute("link")));
 
 		if (Validator.isNotNull(link)) {
 			return link + message.getUrlSubject();
@@ -2243,7 +2244,8 @@ public class MBMessageLocalServiceImpl extends MBMessageLocalServiceBaseImpl {
 		MBDiscussion mbDiscussion = _mbDiscussionPersistence.findByThreadId(
 			message.getThreadId());
 
-		String contentURL = (String)serviceContext.getAttribute("contentURL");
+		String contentURL = _portal.escapeRedirect(
+			(String)serviceContext.getAttribute("contentURL"));
 
 		contentURL = HttpComponentsUtil.addParameter(
 			contentURL, serviceContext.getAttribute("namespace") + "messageId",

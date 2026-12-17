@@ -563,7 +563,8 @@ public class MessageBoardThreadResourceImpl
 				contextAcceptLanguage.getPreferredLocale())
 		).build();
 
-		String link = contextHttpServletRequest.getHeader("Link");
+		String link = _portal.escapeRedirect(
+			contextHttpServletRequest.getHeader("Link"));
 
 		if (link == null) {
 			UriBuilder uriBuilder = UriInfoUtil.getBaseUriBuilder(

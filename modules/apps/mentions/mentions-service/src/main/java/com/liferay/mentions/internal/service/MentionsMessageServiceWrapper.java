@@ -90,7 +90,8 @@ public class MentionsMessageServiceWrapper
 				mentionsGroupServiceConfiguration.assetEntryMentionEmailBody();
 		}
 
-		String contentURL = (String)serviceContext.getAttribute("contentURL");
+		String contentURL = _portal.escapeRedirect(
+			(String)serviceContext.getAttribute("contentURL"));
 
 		if (Validator.isNull(contentURL)) {
 			serviceContext.setAttribute(
