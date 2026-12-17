@@ -17,11 +17,13 @@ import com.liferay.exportimport.kernel.service.StagingLocalService;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.cache.CacheRegistryUtil;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.SystemEvent;
 import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.SystemEventLocalService;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -152,6 +154,7 @@ public class AssetEntryLocalServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120445")
 	public void testUpdateEntry() throws Exception {
 		AssetEntry assetEntry1 = _addAssetEntryWithClassUUID(
 			TestPropsValues.getGroupId());
@@ -174,19 +177,20 @@ public class AssetEntryLocalServiceTest {
 		Assert.assertNotNull(
 			_assetTagLocalService.fetchTag(assetEntry1.getGroupId(), "tag"));
 
-		Group group = _groupLocalService.getCompanyGroup(
-			TestPropsValues.getCompanyId());
-
-		AssetEntry assetEntry2 = _addAssetEntryWithClassUUID(
-			TestPropsValues.getGroupId());
+		Group cmsGroup = _groupLocalService.getGroup(
+			TestPropsValues.getCompanyId(), GroupConstants.CMS);
 
 		Assert.assertNull(
-			_assetTagLocalService.fetchTag(group.getGroupId(), "tag"));
+			_assetTagLocalService.fetchTag(cmsGroup.getGroupId(), "tag"));
 
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext();
 
-		serviceContext.setAttribute("assetTagScopeGroupId", group.getGroupId());
+		serviceContext.setAttribute(
+			"assetTagScopeGroupId", cmsGroup.getGroupId());
+
+		AssetEntry assetEntry2 = _addAssetEntryWithClassUUID(
+			TestPropsValues.getGroupId());
 
 		_assetEntryLocalService.updateEntry(
 			TestPropsValues.getUserId(), assetEntry2.getGroupId(), null, null,
@@ -200,7 +204,32 @@ public class AssetEntryLocalServiceTest {
 			assetEntry2.getPriority(), serviceContext);
 
 		Assert.assertNotNull(
-			_assetTagLocalService.fetchTag(group.getGroupId(), "tag"));
+			_assetTagLocalService.fetchTag(cmsGroup.getGroupId(), "tag"));
+
+		Group group = GroupTestUtil.addGroup();
+
+		serviceContext.setAttribute("assetTagScopeGroupId", group.getGroupId());
+
+		AssetEntry assetEntry3 = _addAssetEntryWithClassUUID(
+			TestPropsValues.getGroupId());
+
+		String tagName = RandomTestUtil.randomString();
+
+		_assetEntryLocalService.updateEntry(
+			TestPropsValues.getUserId(), assetEntry3.getGroupId(), null, null,
+			assetEntry3.getClassName(), assetEntry3.getClassPK(),
+			assetEntry3.getClassUuid(), assetEntry3.getClassTypeId(), null,
+			new String[] {tagName}, false, false, null, null, null, null,
+			assetEntry3.getMimeType(), assetEntry3.getTitle(),
+			assetEntry3.getDescription(), assetEntry3.getSummary(),
+			assetEntry3.getUrl(), assetEntry3.getLayoutUuid(),
+			assetEntry3.getHeight(), assetEntry3.getWidth(),
+			assetEntry3.getPriority(), serviceContext);
+
+		Assert.assertNotNull(
+			_assetTagLocalService.fetchTag(assetEntry3.getGroupId(), tagName));
+		Assert.assertNull(
+			_assetTagLocalService.fetchTag(group.getGroupId(), tagName));
 	}
 
 	@Test
