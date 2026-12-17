@@ -33,6 +33,7 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.mass.delete.MassDeleteCacheThreadLocal;
 import com.liferay.portal.kernel.model.BaseModel;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.SystemEventConstants;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.module.util.SystemBundleUtil;
@@ -896,15 +897,24 @@ public class AssetEntryLocalServiceImpl extends AssetEntryLocalServiceBaseImpl {
 			long groupId, ServiceContext serviceContext)
 		throws PortalException {
 
-		long scopeGroupId = groupId;
+		Group group = _groupPersistence.findByPrimaryKey(
+			PortalUtil.getSiteGroupId(groupId));
 
-		if (serviceContext != null) {
-			scopeGroupId = GetterUtil.getLong(
-				serviceContext.getAttribute("assetTagScopeGroupId"), groupId);
+		if (serviceContext == null) {
+			return group;
 		}
 
-		return _groupPersistence.findByPrimaryKey(
-			PortalUtil.getSiteGroupId(scopeGroupId));
+		Group cmsGroup = _groupPersistence.fetchByC_GK(
+			group.getCompanyId(), GroupConstants.CMS);
+
+		if ((cmsGroup != null) &&
+			(cmsGroup.getGroupId() == GetterUtil.getLong(
+				serviceContext.getAttribute("assetTagScopeGroupId")))) {
+
+			return cmsGroup;
+		}
+
+		return group;
 	}
 
 	private boolean _hasAssetTags(AssetEntry entry) {
