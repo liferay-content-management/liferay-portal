@@ -39,6 +39,7 @@ import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portlet.asset.service.permission.AssetCategoryPermission;
+import com.liferay.portlet.asset.service.permission.AssetVocabularyPermission;
 import com.liferay.portlet.asset.util.comparator.AssetVocabularyGroupLocalizedTitleComparator;
 
 import jakarta.portlet.PortletRequest;
@@ -112,7 +113,8 @@ public class SelectAssetCategoryInfoItemDisplayContext {
 			_httpServletRequest, "vocabularyIds");
 
 		if (ArrayUtil.isNotEmpty(vocabularyIds)) {
-			_vocabularyIds = ListUtil.fromArray(vocabularyIds);
+			_vocabularyIds = ListUtil.filter(
+				ListUtil.fromArray(vocabularyIds), this::_hasViewPermission);
 
 			return _vocabularyIds;
 		}
@@ -302,6 +304,19 @@ public class SelectAssetCategoryInfoItemDisplayContext {
 		}
 
 		return jsonArray;
+	}
+
+	private boolean _hasViewPermission(long vocabularyId) {
+		AssetVocabulary assetVocabulary =
+			AssetVocabularyLocalServiceUtil.fetchAssetVocabulary(vocabularyId);
+
+		if (assetVocabulary == null) {
+			return false;
+		}
+
+		return AssetVocabularyPermission.contains(
+			_themeDisplay.getPermissionChecker(), assetVocabulary,
+			ActionKeys.VIEW);
 	}
 
 	private boolean _isMultiSelection() {
