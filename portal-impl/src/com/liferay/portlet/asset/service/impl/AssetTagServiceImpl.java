@@ -8,19 +8,24 @@ package com.liferay.portlet.asset.service.impl;
 import com.liferay.asset.kernel.model.AssetTag;
 import com.liferay.asset.kernel.model.AssetTagDisplay;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.bean.BeanReference;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.security.access.control.AccessControlled;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.Autocomplete;
 import com.liferay.portal.kernel.util.OrderByComparator;
+import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portlet.asset.service.base.AssetTagServiceBaseImpl;
@@ -293,8 +298,8 @@ public class AssetTagServiceImpl extends AssetTagServiceBaseImpl {
 	@Override
 	public JSONArray search(long[] groupIds, String name, int start, int end) {
 		return Autocomplete.arrayToJSONArray(
-			getTags(groupIds, name, start, end), AssetTag::getName,
-			AssetTag::getName);
+			getTags(_filterGroupIds(groupIds), name, start, end),
+			AssetTag::getName, AssetTag::getName);
 	}
 
 	@Override
@@ -375,7 +380,58 @@ public class AssetTagServiceImpl extends AssetTagServiceBaseImpl {
 		}
 	}
 
+	private long[] _filterGroupIds(long[] groupIds) {
+		if (ArrayUtil.isEmpty(groupIds)) {
+			return groupIds;
+		}
+
+		// Include the parent sites that share content with a viewable site
+
+		long[] currentAndAncestorSiteGroupIds =
+			PortalUtil.getCurrentAndAncestorSiteGroupIds(
+				ArrayUtil.filter(groupIds, this::_isViewableGroup), true);
+
+		return ArrayUtil.filter(
+			groupIds,
+			groupId -> ArrayUtil.contains(
+				currentAndAncestorSiteGroupIds, groupId));
+	}
+
+	private boolean _isViewableGroup(long groupId) {
+		Group group = _groupLocalService.fetchGroup(groupId);
+
+		if (group == null) {
+			return false;
+		}
+
+		try {
+			PermissionChecker permissionChecker = getPermissionChecker();
+
+			if (group.getCompanyId() != permissionChecker.getCompanyId()) {
+				return false;
+			}
+
+			if (group.isCompany() ||
+				(group.isActive() && group.isSite() &&
+				 !group.isStagingGroup() && group.hasPublicLayouts())) {
+
+				return true;
+			}
+
+			return GroupPermissionUtil.contains(
+				permissionChecker, group, ActionKeys.VIEW);
+		}
+		catch (PortalException portalException) {
+			_log.error(portalException);
+
+			return false;
+		}
+	}
+
 	private static final Log _log = LogFactoryUtil.getLog(
 		AssetTagServiceImpl.class);
+
+	@BeanReference(type = GroupLocalService.class)
+	private GroupLocalService _groupLocalService;
 
 }
