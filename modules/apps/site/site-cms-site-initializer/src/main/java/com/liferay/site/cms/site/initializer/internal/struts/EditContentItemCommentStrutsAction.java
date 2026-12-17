@@ -13,6 +13,7 @@ import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.security.auth.AuthTokenUtil;
 import com.liferay.portal.kernel.servlet.ServletResponseUtil;
 import com.liferay.portal.kernel.struts.StrutsAction;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
@@ -49,6 +50,10 @@ public class EditContentItemCommentStrutsAction implements StrutsAction {
 		httpServletResponse.setContentType(ContentTypes.APPLICATION_JSON);
 
 		try {
+			AuthTokenUtil.checkCSRFToken(
+				httpServletRequest,
+				EditContentItemCommentStrutsAction.class.getName());
+
 			long commentId = ParamUtil.getLong(httpServletRequest, "commentId");
 
 			Comment comment = _commentManager.fetchComment(commentId);
