@@ -12,16 +12,21 @@ import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.service.DepotEntryService;
 import com.liferay.depot.test.util.DepotTestUtil;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.test.TestInfo;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.test.rule.Inject;
@@ -66,7 +71,10 @@ public class DepotEntryServiceTest {
 	}
 
 	@Test(expected = PrincipalException.MustHavePermission.class)
+	@TestInfo("LPD-120577")
 	public void testAddDepotEntryWithoutPermissions() throws Exception {
+		_testAddDepotEntryWithoutPermissionsAsSiteAdministrator();
+
 		DepotTestUtil.withRegularUser((user, role) -> _addDepotEntry(user));
 	}
 
@@ -177,7 +185,9 @@ public class DepotEntryServiceTest {
 			(user, role) -> _updateDepotEntry(depotEntry, user));
 	}
 
-	private DepotEntry _addDepotEntry(User user) throws Exception {
+	private DepotEntry _addDepotEntry(long groupId, User user)
+		throws Exception {
+
 		DepotEntry depotEntry = _depotEntryService.addDepotEntry(
 			Collections.singletonMap(
 				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
@@ -185,11 +195,34 @@ public class DepotEntryServiceTest {
 				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
 			DepotConstants.TYPE_ASSET_LIBRARY,
 			ServiceContextTestUtil.getServiceContext(
-				TestPropsValues.getGroupId(), user.getUserId()));
+				groupId, user.getUserId()));
 
 		_depotEntries.add(depotEntry);
 
 		return depotEntry;
+	}
+
+	private DepotEntry _addDepotEntry(User user) throws Exception {
+		return _addDepotEntry(TestPropsValues.getGroupId(), user);
+	}
+
+	private void _testAddDepotEntryWithoutPermissionsAsSiteAdministrator()
+		throws Exception {
+
+		_group = GroupTestUtil.addGroup();
+
+		_user = UserTestUtil.addGroupAdminUser(_group);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user)) {
+
+			_addDepotEntry(_group.getGroupId(), _user);
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			Assert.assertNotNull(principalException);
+		}
 	}
 
 	private DepotEntry _updateDepotEntry(DepotEntry depotEntry, User user)
@@ -211,5 +244,11 @@ public class DepotEntryServiceTest {
 
 	@Inject
 	private DepotEntryService _depotEntryService;
+
+	@DeleteAfterTestRun
+	private Group _group;
+
+	@DeleteAfterTestRun
+	private User _user;
 
 }
