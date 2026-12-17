@@ -23,17 +23,21 @@ import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.Autocomplete;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
+import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portlet.asset.service.base.AssetCategoryServiceBaseImpl;
 import com.liferay.portlet.asset.service.permission.AssetCategoriesPermission;
 import com.liferay.portlet.asset.service.permission.AssetCategoryPermission;
+import com.liferay.portlet.asset.service.permission.AssetVocabularyPermission;
 import com.liferay.util.dao.orm.CustomSQLUtil;
 
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -270,6 +274,12 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 				parentCategoryId);
 
 			if (parent != null) {
+				if (!_hasViewPermission(
+						parent.getCategoryId(), parent.getVocabularyId())) {
+
+					return Collections.emptyList();
+				}
+
 				return assetCategoryPersistence.filterFindByG_P(
 					parent.getGroupId(), parentCategoryId, start, end,
 					orderByComparator);
@@ -297,6 +307,12 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 				parentCategoryId);
 
 			if (parent != null) {
+				if (!_hasViewPermission(
+						parent.getCategoryId(), parent.getVocabularyId())) {
+
+					return 0;
+				}
+
 				return assetCategoryPersistence.filterCountByG_P(
 					parent.getGroupId(), parentCategoryId);
 			}
@@ -389,6 +405,10 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 		long groupId, long parentCategoryId, long vocabularyId, int start,
 		int end, OrderByComparator<AssetCategory> orderByComparator) {
 
+		if (!_hasViewPermission(parentCategoryId, vocabularyId)) {
+			return Collections.emptyList();
+		}
+
 		return assetCategoryPersistence.filterFindByG_P_V(
 			groupId, parentCategoryId, vocabularyId, start, end,
 			orderByComparator);
@@ -398,6 +418,10 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 	public List<AssetCategory> getVocabularyCategories(
 		long groupId, String name, long vocabularyId, int start, int end,
 		OrderByComparator<AssetCategory> orderByComparator) {
+
+		if (!_hasViewPermission(vocabularyId)) {
+			return Collections.emptyList();
+		}
 
 		if (Validator.isNull(name)) {
 			return assetCategoryPersistence.filterFindByG_V(
@@ -410,12 +434,20 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 
 	@Override
 	public int getVocabularyCategoriesCount(long groupId, long vocabularyId) {
+		if (!_hasViewPermission(vocabularyId)) {
+			return 0;
+		}
+
 		return assetCategoryPersistence.filterCountByG_V(groupId, vocabularyId);
 	}
 
 	@Override
 	public int getVocabularyCategoriesCount(
 		long groupId, long parentCategory, long vocabularyId) {
+
+		if (!_hasViewPermission(parentCategory, vocabularyId)) {
+			return 0;
+		}
 
 		return assetCategoryPersistence.filterCountByG_P_V(
 			groupId, parentCategory, vocabularyId);
@@ -424,6 +456,10 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 	@Override
 	public int getVocabularyCategoriesCount(
 		long groupId, String name, long vocabularyId) {
+
+		if (!_hasViewPermission(vocabularyId)) {
+			return 0;
+		}
 
 		if (Validator.isNull(name)) {
 			return assetCategoryPersistence.filterCountByG_V(
@@ -478,6 +514,10 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 		long groupId, long vocabularyId, int start, int end,
 		OrderByComparator<AssetCategory> orderByComparator) {
 
+		if (!_hasViewPermission(vocabularyId)) {
+			return Collections.emptyList();
+		}
+
 		return assetCategoryPersistence.filterFindByG_P_V(
 			groupId, AssetCategoryConstants.DEFAULT_PARENT_CATEGORY_ID,
 			vocabularyId, start, end, orderByComparator);
@@ -486,6 +526,10 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 	@Override
 	public int getVocabularyRootCategoriesCount(
 		long groupId, long vocabularyId) {
+
+		if (!_hasViewPermission(vocabularyId)) {
+			return 0;
+		}
 
 		return assetCategoryPersistence.filterCountByG_P_V(
 			groupId, AssetCategoryConstants.DEFAULT_PARENT_CATEGORY_ID,
@@ -509,6 +553,10 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 	public List<AssetCategory> search(
 		long groupId, String keywords, long vocabularyId, int start, int end,
 		OrderByComparator<AssetCategory> orderByComparator) {
+
+		if (!_hasViewPermission(vocabularyId)) {
+			return Collections.emptyList();
+		}
 
 		String name = CustomSQLUtil.keywords(keywords)[0];
 
@@ -710,6 +758,51 @@ public class AssetCategoryServiceImpl extends AssetCategoryServiceBaseImpl {
 		}
 
 		return jsonArray;
+	}
+
+	private boolean _hasViewPermission(long vocabularyId) {
+		AssetVocabulary vocabulary =
+			_assetVocabularyLocalService.fetchAssetVocabulary(vocabularyId);
+
+		if (vocabulary == null) {
+			return true;
+		}
+
+		return AssetVocabularyPermission.contains(
+			PermissionThreadLocal.getPermissionChecker(), vocabulary,
+			ActionKeys.VIEW);
+	}
+
+	private boolean _hasViewPermission(
+		long parentCategoryId, long vocabularyId) {
+
+		if (!_hasViewPermission(vocabularyId)) {
+			return false;
+		}
+
+		if (!PropsValues.PERMISSIONS_VIEW_DYNAMIC_INHERITANCE) {
+			return true;
+		}
+
+		AssetCategory parentCategory =
+			assetCategoryPersistence.fetchByPrimaryKey(parentCategoryId);
+
+		if (parentCategory == null) {
+			return true;
+		}
+
+		try {
+			return AssetCategoryPermission.contains(
+				PermissionThreadLocal.getPermissionChecker(), parentCategory,
+				ActionKeys.VIEW);
+		}
+		catch (PortalException portalException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(portalException);
+			}
+
+			return false;
+		}
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
