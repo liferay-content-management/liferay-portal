@@ -103,6 +103,11 @@ public class MentionsMessageServiceWrapperTest {
 
 		_userLocalService.addUserGroupUser(userGroup.getUserGroupId(), user2);
 
+		String domain = RandomTestUtil.randomString() + ".com";
+
+		serviceContext.setAttribute("contentURL", "http://" + domain);
+		serviceContext.setAttribute("entryURL", "http://" + domain);
+
 		_mbMessageLocalService.addDiscussionMessage(
 			null, TestPropsValues.getUserId(), RandomTestUtil.randomString(),
 			group.getGroupId(), BlogsEntry.class.getName(),
@@ -120,9 +125,16 @@ public class MentionsMessageServiceWrapperTest {
 			UserNotificationEventTestUtil.getUserNotificationEvents(
 				user1.getUserId());
 
+		UserNotificationEvent userNotificationEvent =
+			userNotificationEvents.get(0);
+
+		String payload = userNotificationEvent.getPayload();
+
+		Assert.assertFalse(payload.contains(domain));
+
 		UserNotificationFeedEntry userNotificationFeedEntry =
 			UserNotificationManagerUtil.interpret(
-				StringPool.BLANK, userNotificationEvents.get(0),
+				StringPool.BLANK, userNotificationEvent,
 				ServiceContextTestUtil.getServiceContext());
 
 		String body = userNotificationFeedEntry.getBody();

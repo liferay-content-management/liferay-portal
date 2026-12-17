@@ -34,6 +34,7 @@ import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.Constants;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.portal.test.mail.MailMessage;
 import com.liferay.portal.test.mail.MailServiceTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
@@ -186,10 +187,20 @@ public class CommentsSubscriptionTest {
 		MBTestUtil.populateNotificationsServiceContext(
 			serviceContext, Constants.ADD);
 
+		String domain = RandomTestUtil.randomString() + ".com";
+
+		serviceContext.setAttribute("contentURL", "http://" + domain);
+
 		addDiscussionMessage(
 			TestPropsValues.getUserId(), serviceContext, blogsEntry);
 
 		Assert.assertEquals(1, MailServiceTestUtil.getInboxSize());
+
+		MailMessage mailMessage = MailServiceTestUtil.getLastMailMessage();
+
+		String body = mailMessage.getBody();
+
+		Assert.assertFalse(body.contains(domain));
 	}
 
 	@Test

@@ -13,6 +13,7 @@ import com.liferay.headless.delivery.client.pagination.Pagination;
 import com.liferay.headless.delivery.client.resource.v1_0.MessageBoardThreadResource;
 import com.liferay.headless.delivery.client.serdes.v1_0.MessageBoardThreadSerDes;
 import com.liferay.headless.delivery.resource.v1_0.test.util.TaxonomyCategoryTestUtil;
+import com.liferay.message.boards.constants.MBCategoryConstants;
 import com.liferay.message.boards.model.MBCategory;
 import com.liferay.message.boards.model.MBMessage;
 import com.liferay.message.boards.model.MBThread;
@@ -30,6 +31,10 @@ import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.util.PropsValues;
+import com.liferay.portal.test.mail.MailMessage;
+import com.liferay.portal.test.mail.MailServiceTestUtil;
+import com.liferay.portal.test.rule.SynchronousMailTestRule;
 import com.liferay.ratings.kernel.service.RatingsEntryLocalServiceUtil;
 
 import java.util.Arrays;
@@ -37,7 +42,9 @@ import java.util.List;
 
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.ClassRule;
 import org.junit.Ignore;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -47,6 +54,11 @@ import org.junit.runner.RunWith;
 @RunWith(Arquillian.class)
 public class MessageBoardThreadResourceTest
 	extends BaseMessageBoardThreadResourceTestCase {
+
+	@ClassRule
+	@Rule
+	public static final SynchronousMailTestRule synchronousMailTestRule =
+		SynchronousMailTestRule.INSTANCE;
 
 	@Before
 	@Override
@@ -214,6 +226,14 @@ public class MessageBoardThreadResourceTest
 	}
 
 	@Override
+	@Test
+	public void testPostSiteMessageBoardThread() throws Exception {
+		super.testPostSiteMessageBoardThread();
+
+		_testPostSiteMessageBoardThreadWithLink();
+	}
+
+	@Override
 	protected String[] getAdditionalAssertFieldNames() {
 		return new String[] {"articleBody", "headline"};
 	}
@@ -359,6 +379,44 @@ public class MessageBoardThreadResourceTest
 		TaxonomyCategoryTestUtil.assertTaxonomyCategoryBriefs(
 			new AssetCategory[] {assetCategory},
 			messageBoardThread.getTaxonomyCategoryBriefs());
+	}
+
+	private void _testPostSiteMessageBoardThreadWithLink() throws Exception {
+		User user = UserTestUtil.addUser(testGroup.getGroupId());
+
+		MBCategoryLocalServiceUtil.subscribeCategory(
+			user.getUserId(), testGroup.getGroupId(),
+			MBCategoryConstants.DEFAULT_PARENT_CATEGORY_ID);
+
+		user = UserTestUtil.getAdminUser(testCompany.getCompanyId());
+
+		String domain = RandomTestUtil.randomString() + ".com";
+
+		MessageBoardThreadResource linkMessageBoardThreadResource =
+			MessageBoardThreadResource.builder(
+			).authentication(
+				user.getEmailAddress(), PropsValues.DEFAULT_ADMIN_PASSWORD
+			).endpoint(
+				testCompany.getVirtualHostname(),
+				PortalUtil.getPortalServerPort(false), "http"
+			).header(
+				"Link", "http://" + domain
+			).locale(
+				LocaleUtil.getDefault()
+			).build();
+
+		MessageBoardThread messageBoardThread = randomMessageBoardThread();
+
+		messageBoardThread.setViewableBy(MessageBoardThread.ViewableBy.ANYONE);
+
+		linkMessageBoardThreadResource.postSiteMessageBoardThread(
+			testGroup.getGroupId(), messageBoardThread);
+
+		MailMessage mailMessage = MailServiceTestUtil.getLastMailMessage();
+
+		String body = mailMessage.getBody();
+
+		Assert.assertFalse(body.contains(domain));
 	}
 
 	private MBCategory _mbCategory;

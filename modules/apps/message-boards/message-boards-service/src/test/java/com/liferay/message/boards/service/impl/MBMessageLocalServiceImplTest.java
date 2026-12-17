@@ -11,12 +11,15 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
+
+import org.mockito.Mockito;
 
 /**
  * @author Mikel Lorza
@@ -35,15 +38,23 @@ public class MBMessageLocalServiceImplTest {
 		mbMessage.setMessageId(RandomTestUtil.randomLong());
 		mbMessage.setCategoryId(RandomTestUtil.randomLong());
 
+		MBMessageLocalServiceImpl mbMessageLocalServiceImpl =
+			new MBMessageLocalServiceImpl();
+
+		ReflectionTestUtil.setFieldValue(
+			mbMessageLocalServiceImpl, "_portal", Mockito.mock(Portal.class));
+
 		ServiceContext serviceContext = new ServiceContext();
 
+		serviceContext.setAttribute(
+			"link", "http://" + RandomTestUtil.randomString() + ".com");
 		serviceContext.setLayoutFullURL("http://localhost");
 
 		Assert.assertEquals(
 			"http://localhost/-/message_boards/view_message/" +
 				mbMessage.getMessageId(),
 			ReflectionTestUtil.invoke(
-				new MBMessageLocalServiceImpl(), "_getMessageURL",
+				mbMessageLocalServiceImpl, "_getMessageURL",
 				new Class<?>[] {MBMessage.class, ServiceContext.class},
 				new Object[] {mbMessage, serviceContext}));
 	}

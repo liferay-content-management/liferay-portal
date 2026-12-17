@@ -9,23 +9,36 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.headless.delivery.client.dto.v1_0.MessageBoardMessage;
 import com.liferay.headless.delivery.client.pagination.Page;
 import com.liferay.headless.delivery.client.pagination.Pagination;
+import com.liferay.headless.delivery.client.resource.v1_0.MessageBoardMessageResource;
+import com.liferay.message.boards.constants.MBCategoryConstants;
 import com.liferay.message.boards.model.MBMessage;
 import com.liferay.message.boards.model.MBThread;
+import com.liferay.message.boards.service.MBCategoryLocalServiceUtil;
 import com.liferay.message.boards.test.util.MBTestUtil;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LoggerTestUtil;
+import com.liferay.portal.test.mail.MailMessage;
+import com.liferay.portal.test.mail.MailServiceTestUtil;
+import com.liferay.portal.test.rule.SynchronousMailTestRule;
 
 import java.util.Arrays;
 import java.util.List;
 
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.ClassRule;
 import org.junit.Ignore;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -35,6 +48,11 @@ import org.junit.runner.RunWith;
 @RunWith(Arquillian.class)
 public class MessageBoardMessageResourceTest
 	extends BaseMessageBoardMessageResourceTestCase {
+
+	@ClassRule
+	@Rule
+	public static final SynchronousMailTestRule synchronousMailTestRule =
+		SynchronousMailTestRule.INSTANCE;
 
 	@Before
 	@Override
@@ -142,6 +160,16 @@ public class MessageBoardMessageResourceTest
 		throws Exception {
 
 		super.testGraphQLPostMessageBoardThreadMessageBoardMessage();
+	}
+
+	@Override
+	@Test
+	public void testPostMessageBoardThreadMessageBoardMessage()
+		throws Exception {
+
+		super.testPostMessageBoardThreadMessageBoardMessage();
+
+		_testPostMessageBoardThreadMessageBoardMessageWithLink();
 	}
 
 	@Test
@@ -458,6 +486,52 @@ public class MessageBoardMessageResourceTest
 		return messageBoardMessageResource.
 			postMessageBoardThreadMessageBoardMessage(
 				_mbThread.getThreadId(), randomMessageBoardMessage());
+	}
+
+	private void _testPostMessageBoardThreadMessageBoardMessageWithLink()
+		throws Exception {
+
+		_addMbMessage(
+			testGroup.getGroupId(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString());
+
+		User user = UserTestUtil.addUser(testGroup.getGroupId());
+
+		MBCategoryLocalServiceUtil.subscribeCategory(
+			user.getUserId(), testGroup.getGroupId(),
+			MBCategoryConstants.DEFAULT_PARENT_CATEGORY_ID);
+
+		user = UserTestUtil.getAdminUser(testCompany.getCompanyId());
+
+		String domain = RandomTestUtil.randomString() + ".com";
+
+		MessageBoardMessageResource linkMessageBoardMessageResource =
+			MessageBoardMessageResource.builder(
+			).authentication(
+				user.getEmailAddress(), PropsValues.DEFAULT_ADMIN_PASSWORD
+			).endpoint(
+				testCompany.getVirtualHostname(),
+				PortalUtil.getPortalServerPort(false), "http"
+			).header(
+				"Link", "http://" + domain
+			).locale(
+				LocaleUtil.getDefault()
+			).build();
+
+		MessageBoardMessage messageBoardMessage = randomMessageBoardMessage();
+
+		messageBoardMessage.setViewableBy(
+			MessageBoardMessage.ViewableBy.ANYONE);
+
+		linkMessageBoardMessageResource.
+			postMessageBoardThreadMessageBoardMessage(
+				_mbThread.getThreadId(), messageBoardMessage);
+
+		MailMessage mailMessage = MailServiceTestUtil.getLastMailMessage();
+
+		String body = mailMessage.getBody();
+
+		Assert.assertFalse(body.contains(domain));
 	}
 
 	@DeleteAfterTestRun
