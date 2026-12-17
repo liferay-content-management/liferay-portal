@@ -54,8 +54,7 @@ public class DepotEntryServiceImpl extends DepotEntryServiceBaseImpl {
 		throws PortalException {
 
 		_portletResourcePermission.check(
-			getPermissionChecker(), serviceContext.getScopeGroupId(),
-			DepotActionKeys.ADD_DEPOT_ENTRY);
+			getPermissionChecker(), null, DepotActionKeys.ADD_DEPOT_ENTRY);
 
 		return depotEntryLocalService.addDepotEntry(
 			nameMap, descriptionMap, type, serviceContext);
