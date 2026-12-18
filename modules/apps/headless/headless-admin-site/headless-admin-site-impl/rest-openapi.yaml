@@ -4178,6 +4178,8 @@ components:
                     description:
                         The Schema.org type of the structured data.
                     type: string
+            required:
+                -   type
             type: object
         StructuredDataProperty:
             # @review
@@ -4211,6 +4213,8 @@ components:
                     description:
                         The fixed value of the property.
                     type: string
+            required:
+                -   name
             type: object
         StyleBook:
             # @review
