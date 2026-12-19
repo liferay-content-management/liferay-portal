@@ -169,6 +169,9 @@ public class CommerceGuestCheckoutAuthenticationCommerceHealthStatus
 			JournalArticle journalArticle = journalArticles.get(0);
 
 			Map<String, String[]> parameterMap = HashMapBuilder.put(
+				"articleGroupId",
+				new String[] {String.valueOf(journalArticle.getGroupId())}
+			).put(
 				"articleId", new String[] {journalArticle.getArticleId()}
 			).put(
 				"assetEntryId",
@@ -181,9 +184,6 @@ public class CommerceGuestCheckoutAuthenticationCommerceHealthStatus
 						String.valueOf(assetEntry.getEntryId())
 					};
 				}
-			).put(
-				"groupId",
-				new String[] {String.valueOf(journalArticle.getGroupId())}
 			).put(
 				"showAvailableLocales", new String[] {Boolean.TRUE.toString()}
 			).build();

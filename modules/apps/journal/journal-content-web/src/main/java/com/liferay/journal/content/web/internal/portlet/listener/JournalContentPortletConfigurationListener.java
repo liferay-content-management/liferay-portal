@@ -52,8 +52,8 @@ public class JournalContentPortletConfigurationListener
 
 			if (_resetValues(portletPreferences)) {
 				portletPreferences.reset("articleExternalReferenceCode");
+				portletPreferences.reset("articleGroupExternalReferenceCode");
 				portletPreferences.reset("ddmTemplateExternalReferenceCode");
-				portletPreferences.reset("groupExternalReferenceCode");
 			}
 
 			portletPreferences.store();
@@ -68,15 +68,16 @@ public class JournalContentPortletConfigurationListener
 	}
 
 	private boolean _resetValues(PortletPreferences portletPreferences) {
-		String groupExternalReferenceCode = portletPreferences.getValue(
-			"groupExternalReferenceCode", null);
+		String articleGroupExternalReferenceCode = portletPreferences.getValue(
+			"articleGroupExternalReferenceCode", null);
 
-		if (Validator.isNull(groupExternalReferenceCode)) {
+		if (Validator.isNull(articleGroupExternalReferenceCode)) {
 			return false;
 		}
 
 		Group group = _groupLocalService.fetchGroupByExternalReferenceCode(
-			groupExternalReferenceCode, CompanyThreadLocal.getCompanyId());
+			articleGroupExternalReferenceCode,
+			CompanyThreadLocal.getCompanyId());
 
 		if (group == null) {
 			return false;

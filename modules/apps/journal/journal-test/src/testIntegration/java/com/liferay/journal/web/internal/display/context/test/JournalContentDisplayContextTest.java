@@ -127,7 +127,7 @@ public class JournalContentDisplayContextTest {
 			journalArticle2.getExternalReferenceCode());
 
 		jxPortletPreferences.setValue(
-			"groupExternalReferenceCode",
+			"articleGroupExternalReferenceCode",
 			companyGroup.getExternalReferenceCode());
 
 		selectedJournalArticle = _getSelectedArticle(
@@ -266,9 +266,10 @@ public class JournalContentDisplayContextTest {
 					"com.liferay.journal.content.web.internal.configuration." +
 						"JournalContentPortletInstanceConfiguration",
 					HashMapDictionaryBuilder.<String, Object>put(
-						"companyId", String.valueOf(childGroup.getCompanyId())
+						"articleGroupId",
+						String.valueOf(childGroup.getGroupId())
 					).put(
-						"groupId", String.valueOf(childGroup.getGroupId())
+						"companyId", String.valueOf(childGroup.getCompanyId())
 					).build())) {
 
 			MVCPortlet mvcPortlet = (MVCPortlet)_portlet;

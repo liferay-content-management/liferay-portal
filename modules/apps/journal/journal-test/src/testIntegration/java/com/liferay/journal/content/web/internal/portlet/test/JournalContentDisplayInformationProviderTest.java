@@ -90,7 +90,7 @@ public class JournalContentDisplayInformationProviderTest {
 			journalArticle2.getExternalReferenceCode());
 
 		portletPreferences.setValue(
-			"groupExternalReferenceCode",
+			"articleGroupExternalReferenceCode",
 			companyGroup.getExternalReferenceCode());
 
 		Assert.assertEquals(

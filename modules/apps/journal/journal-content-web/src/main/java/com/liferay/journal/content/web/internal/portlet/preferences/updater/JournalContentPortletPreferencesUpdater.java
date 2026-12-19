@@ -70,7 +70,7 @@ public class JournalContentPortletPreferencesUpdater
 
 			if (group != null) {
 				portletPreferences.setValue(
-					"groupExternalReferenceCode",
+					"articleGroupExternalReferenceCode",
 					group.getExternalReferenceCode());
 			}
 		}

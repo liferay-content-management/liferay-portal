@@ -93,7 +93,8 @@ public class JournalContentPortletPreferencesUpdaterTest {
 			portletPreferences.getValue("articleExternalReferenceCode", null));
 		Assert.assertEquals(
 			companyGroup.getExternalReferenceCode(),
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 
 		JournalArticle journalArticle = JournalTestUtil.addArticle(
 			_group.getGroupId(),
@@ -107,7 +108,8 @@ public class JournalContentPortletPreferencesUpdaterTest {
 			portletPreferences.getValue("articleExternalReferenceCode", null));
 		Assert.assertEquals(
 			_group.getExternalReferenceCode(),
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 	}
 
 	@Test
@@ -140,7 +142,8 @@ public class JournalContentPortletPreferencesUpdaterTest {
 			portletPreferences.getValue("articleExternalReferenceCode", null));
 		Assert.assertEquals(
 			scopeGroup.getExternalReferenceCode(),
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 
 		JournalArticle journalArticle2 = JournalTestUtil.addArticle(
 			_group.getGroupId(),
@@ -154,7 +157,8 @@ public class JournalContentPortletPreferencesUpdaterTest {
 			portletPreferences.getValue("articleExternalReferenceCode", null));
 		Assert.assertEquals(
 			_group.getExternalReferenceCode(),
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 	}
 
 	private PortletPreferences _updatePortletPreferences(
