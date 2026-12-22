@@ -19,7 +19,6 @@ import com.liferay.info.field.type.HTMLInfoFieldType;
 import com.liferay.info.field.type.ImageInfoFieldType;
 import com.liferay.info.field.type.InfoFieldType;
 import com.liferay.info.field.type.NumberInfoFieldType;
-import com.liferay.info.field.type.PicklistMultiselectInfoFieldType;
 import com.liferay.info.field.type.PicklistSelectInfoFieldType;
 import com.liferay.info.field.type.TextInfoFieldType;
 import com.liferay.info.item.InfoItemClassDetails;
@@ -408,7 +407,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 			PicklistSelectInfoFieldType.INSTANCE, "eventStatus",
 			List.of(
 				new KeyLocalizedLabelPair(
-					"EventScheduled",
+					"eventScheduled",
 					InfoLocalizedValue.singleValue(
 						RandomTestUtil.randomString()))));
 
@@ -506,7 +505,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 							JSONUtil.put(
 								"name", "availability"
 							).put(
-								"value", "InStock"
+								"value", "in stock"
 							),
 							JSONUtil.put(
 								"fieldKey", "price"
@@ -601,16 +600,10 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 			HTMLInfoFieldType.INSTANCE, "description",
 			"<p>Join us</p><ul><li>Java</li></ul>");
 		_addInfoFieldValue(
-			PicklistMultiselectInfoFieldType.INSTANCE, "employmentType",
-			List.of(
-				new KeyLocalizedLabelPair(
-					"FULL_TIME",
-					InfoLocalizedValue.singleValue(
-						RandomTestUtil.randomString())),
-				new KeyLocalizedLabelPair(
-					"PART_TIME",
-					InfoLocalizedValue.singleValue(
-						RandomTestUtil.randomString()))));
+			TextInfoFieldType.INSTANCE, "employmentType", "Full-time");
+		_addInfoFieldValue(
+			TextInfoFieldType.INSTANCE, "jobLocationType",
+			RandomTestUtil.randomString());
 
 		String title = RandomTestUtil.randomString();
 
@@ -636,6 +629,11 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 						"name", "employmentType"
 					),
 					JSONUtil.put(
+						"fieldKey", "jobLocationType"
+					).put(
+						"name", "jobLocationType"
+					),
+					JSONUtil.put(
 						"fieldKey", "title"
 					).put(
 						"name", "title"
@@ -652,7 +650,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 		).put(
 			"description", "<p>Join us</p><ul><li>Java</li></ul>"
 		).put(
-			"employmentType", JSONUtil.putAll("FULL_TIME", "PART_TIME")
+			"employmentType", "FULL_TIME"
 		).put(
 			"title", title
 		);
