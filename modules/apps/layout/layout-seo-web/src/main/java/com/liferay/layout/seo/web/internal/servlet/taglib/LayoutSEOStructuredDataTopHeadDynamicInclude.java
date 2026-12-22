@@ -43,6 +43,8 @@ import com.liferay.portal.kernel.servlet.taglib.DynamicInclude;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HtmlParserUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 
@@ -340,8 +342,99 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 			layoutSEOStructuredDataType.getLayoutSEOStructuredDataProperties(),
 			dataJSONObject.getJSONArray("structuredDataProperties"),
 			themeDisplay, layoutSEOStructuredDataType.getName());
+		_putSystemProperties(
+			httpServletRequest, infoItemFieldValues, structuredDataJSONObject,
+			layoutSEOStructuredDataType.getLayoutSEOStructuredDataProperties(),
+			themeDisplay);
 
 		return structuredDataJSONObject;
+	}
+
+	private Object _getSystemPropertyValue(
+		HttpServletRequest httpServletRequest,
+		InfoItemFieldValues infoItemFieldValues,
+		LayoutSEOStructuredDataProperty layoutSEOStructuredDataProperty,
+		ThemeDisplay themeDisplay) {
+
+		String name = layoutSEOStructuredDataProperty.getName();
+
+		if (Objects.equals(name, "author")) {
+			String author = _getString(
+				_getSystemValue("author", infoItemFieldValues));
+
+			if (author == null) {
+				return null;
+			}
+
+			return JSONUtil.put(
+				"@type", layoutSEOStructuredDataProperty.getType()
+			).put(
+				"name", author
+			);
+		}
+
+		if (Objects.equals(name, "dateModified")) {
+			Object modifiedDate = _getSystemValue(
+				"modifiedDate", infoItemFieldValues);
+
+			if (modifiedDate instanceof Date) {
+				return _toDateString((Date)modifiedDate);
+			}
+
+			return null;
+		}
+
+		if (Objects.equals(name, "datePublished")) {
+			Object displayDate = _getSystemValue(
+				"displayDate", infoItemFieldValues);
+
+			if (displayDate instanceof Date) {
+				return _toDateString((Date)displayDate);
+			}
+
+			Object createDate = _getSystemValue(
+				"createDate", infoItemFieldValues);
+
+			if (createDate instanceof Date) {
+				return _toDateString((Date)createDate);
+			}
+
+			return null;
+		}
+
+		if (Objects.equals(name, "inLanguage")) {
+			return LocaleUtil.toW3cLanguageId(themeDisplay.getLocale());
+		}
+
+		if (Objects.equals(name, "url")) {
+			try {
+				return _portal.getCanonicalURL(
+					_portal.getCurrentCompleteURL(httpServletRequest),
+					themeDisplay, themeDisplay.getLayout(), false, false);
+			}
+			catch (Exception exception) {
+				if (_log.isDebugEnabled()) {
+					_log.debug(exception);
+				}
+
+				return null;
+			}
+		}
+
+		return null;
+	}
+
+	private Object _getSystemValue(
+		String infoFieldName, InfoItemFieldValues infoItemFieldValues) {
+
+		InfoFieldValue<Object> infoFieldValue =
+			infoItemFieldValues.getInfoFieldValue(infoFieldName);
+
+		if (infoFieldValue == null) {
+			return null;
+		}
+
+		return infoFieldValue.getValue();
 	}
 
 	private Object _getValue(Object value) {
@@ -440,6 +533,27 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 		}
 	}
 
+	private void _putSystemProperties(
+		HttpServletRequest httpServletRequest,
+		InfoItemFieldValues infoItemFieldValues, JSONObject jsonObject,
+		List<LayoutSEOStructuredDataProperty> layoutSEOStructuredDataProperties,
+		ThemeDisplay themeDisplay) {
+
+		for (LayoutSEOStructuredDataProperty layoutSEOStructuredDataProperty :
+				layoutSEOStructuredDataProperties) {
+
+			if (!layoutSEOStructuredDataProperty.isSystem()) {
+				continue;
+			}
+
+			jsonObject.put(
+				layoutSEOStructuredDataProperty.getName(),
+				_getSystemPropertyValue(
+					httpServletRequest, infoItemFieldValues,
+					layoutSEOStructuredDataProperty, themeDisplay));
+		}
+	}
+
 	private String _toDateString(Date date) {
 		Instant instant = date.toInstant();
 
@@ -464,6 +578,9 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 	@Reference
 	private LayoutSEOStructuredDataTypeRegistry
 		_layoutSEOStructuredDataTypeRegistry;
+
+	@Reference
+	private Portal _portal;
 
 	private ServiceTrackerMap<String, LayoutSEOStructuredDataProvider>
 		_serviceTrackerMap;
