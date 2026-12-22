@@ -13,22 +13,30 @@ import com.liferay.layout.seo.provider.LayoutSEOStructuredDataProvider;
 import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.object.constants.ObjectDefinitionConstants;
 import com.liferay.object.constants.ObjectFieldConstants;
+import com.liferay.object.constants.ObjectFieldSettingConstants;
 import com.liferay.object.constants.ObjectFolderConstants;
+import com.liferay.object.field.builder.DateTimeObjectFieldBuilder;
 import com.liferay.object.field.util.ObjectFieldUtil;
 import com.liferay.object.model.ObjectDefinition;
+import com.liferay.object.model.ObjectFieldSetting;
 import com.liferay.object.model.ObjectFolder;
+import com.liferay.object.service.ObjectFieldSettingLocalService;
 import com.liferay.object.service.ObjectFolderLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
+
+import java.util.Collections;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
@@ -145,6 +153,65 @@ public class CMSLayoutLayoutSEOStructuredDataProviderTest {
 				layoutPageTemplateEntry3.getPlid()));
 	}
 
+	@Test
+	public void testGetTimeZoneId() throws Exception {
+		ObjectFolder objectFolder =
+			_objectFolderLocalService.getObjectFolderByExternalReferenceCode(
+				ObjectFolderConstants.
+					EXTERNAL_REFERENCE_CODE_CONTENT_STRUCTURES,
+				TestPropsValues.getCompanyId());
+
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				"A" + RandomTestUtil.randomString(),
+				Collections.singletonList(
+					new DateTimeObjectFieldBuilder(
+					).labelMap(
+						RandomTestUtil.randomLocaleStringMap()
+					).name(
+						"convertToUTCDateTime"
+					).objectFieldSettings(
+						Collections.singletonList(
+							_createObjectFieldSetting(
+								ObjectFieldSettingConstants.
+									VALUE_CONVERT_TO_UTC))
+					).build()),
+				objectFolder.getObjectFolderId(),
+				ObjectDefinitionConstants.SCOPE_DEPOT,
+				TestPropsValues.getUserId());
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			DisplayPageTemplateTestUtil.addDisplayPageTemplate(
+				TestPropsValues.getGroupId(),
+				_classNameLocalService.getClassNameId(
+					objectDefinition.getClassName()),
+				null);
+
+		User user = UserTestUtil.addUser();
+
+		user.setTimeZoneId("Europe/Madrid");
+
+		Assert.assertEquals(
+			"Europe/Madrid",
+			_layoutSEOStructuredDataProvider.getTimeZoneId(
+				layoutPageTemplateEntry.getPlid(), "convertToUTCDateTime",
+				user));
+		Assert.assertNull(
+			_layoutSEOStructuredDataProvider.getTimeZoneId(
+				RandomTestUtil.nextLong(), "convertToUTCDateTime", user));
+	}
+
+	private ObjectFieldSetting _createObjectFieldSetting(String value) {
+		ObjectFieldSetting objectFieldSetting =
+			_objectFieldSettingLocalService.createObjectFieldSetting(0);
+
+		objectFieldSetting.setName(
+			ObjectFieldSettingConstants.NAME_TIME_STORAGE);
+		objectFieldSetting.setValue(value);
+
+		return objectFieldSetting;
+	}
+
 	@Inject
 	private ClassNameLocalService _classNameLocalService;
 
@@ -156,6 +223,9 @@ public class CMSLayoutLayoutSEOStructuredDataProviderTest {
 		filter = "component.name=com.liferay.site.cms.site.initializer.internal.layout.seo.provider.CMSLayoutLayoutSEOStructuredDataProvider"
 	)
 	private LayoutSEOStructuredDataProvider _layoutSEOStructuredDataProvider;
+
+	@Inject
+	private ObjectFieldSettingLocalService _objectFieldSettingLocalService;
 
 	@Inject
 	private ObjectFolderLocalService _objectFolderLocalService;
