@@ -16,13 +16,20 @@ public class LayoutSEOStructuredDataPropertyImpl
 	implements LayoutSEOStructuredDataProperty {
 
 	public LayoutSEOStructuredDataPropertyImpl(
+		List<String> allowedValues,
 		List<LayoutSEOStructuredDataProperty> layoutSEOStructuredDataProperties,
 		String name, boolean system, String type) {
 
+		_allowedValues = allowedValues;
 		_layoutSEOStructuredDataProperties = layoutSEOStructuredDataProperties;
 		_name = name;
 		_system = system;
 		_type = type;
+	}
+
+	@Override
+	public List<String> getAllowedValues() {
+		return _allowedValues;
 	}
 
 	@Override
@@ -47,6 +54,7 @@ public class LayoutSEOStructuredDataPropertyImpl
 		return _system;
 	}
 
+	private final List<String> _allowedValues;
 	private final List<LayoutSEOStructuredDataProperty>
 		_layoutSEOStructuredDataProperties;
 	private final String _name;

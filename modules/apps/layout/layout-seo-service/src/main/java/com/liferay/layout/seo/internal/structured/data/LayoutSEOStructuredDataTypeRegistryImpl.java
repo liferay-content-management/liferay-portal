@@ -72,6 +72,9 @@ public class LayoutSEOStructuredDataTypeRegistryImpl
 			JSONUtil.toList(
 				jsonArray,
 				jsonObject -> new LayoutSEOStructuredDataPropertyImpl(
+					Collections.unmodifiableList(
+						JSONUtil.toStringList(
+							jsonObject.getJSONArray("allowedValues"))),
 					_getLayoutSEOStructuredDataProperties(
 						jsonObject.getJSONArray("properties")),
 					jsonObject.getString("name"),

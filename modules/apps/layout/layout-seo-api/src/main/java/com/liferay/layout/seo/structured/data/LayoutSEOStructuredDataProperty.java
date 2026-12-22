@@ -15,6 +15,8 @@ import org.osgi.annotation.versioning.ProviderType;
 @ProviderType
 public interface LayoutSEOStructuredDataProperty {
 
+	public List<String> getAllowedValues();
+
 	public List<LayoutSEOStructuredDataProperty>
 		getLayoutSEOStructuredDataProperties();
 

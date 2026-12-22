@@ -98,8 +98,16 @@
 				"name": "endDate"
 			},
 			{
+				"allowedValues": [
+					"EventCancelled",
+					"EventMovedOnline",
+					"EventPostponed",
+					"EventRescheduled",
+					"EventScheduled"
+				],
 				"fieldTypes": [
-					"select"
+					"select",
+					"text"
 				],
 				"name": "eventStatus"
 			},
@@ -188,8 +196,23 @@
 				"name": "offers",
 				"properties": [
 					{
+						"allowedValues": [
+							"BackOrder",
+							"Discontinued",
+							"InStock",
+							"InStoreOnly",
+							"LimitedAvailability",
+							"MadeToOrder",
+							"OnlineOnly",
+							"OutOfStock",
+							"PreOrder",
+							"PreSale",
+							"Reserved",
+							"SoldOut"
+						],
 						"fieldTypes": [
-							"select"
+							"select",
+							"text"
 						],
 						"name": "availability"
 					},
@@ -299,8 +322,16 @@
 								"name": "minValue"
 							},
 							{
+								"allowedValues": [
+									"DAY",
+									"HOUR",
+									"MONTH",
+									"WEEK",
+									"YEAR"
+								],
 								"fieldTypes": [
-									"select"
+									"select",
+									"text"
 								],
 								"name": "unitText"
 							}
@@ -334,8 +365,19 @@
 				"name": "directApply"
 			},
 			{
+				"allowedValues": [
+					"CONTRACTOR",
+					"FULL_TIME",
+					"INTERN",
+					"OTHER",
+					"PART_TIME",
+					"PER_DIEM",
+					"TEMPORARY",
+					"VOLUNTEER"
+				],
 				"fieldTypes": [
-					"select"
+					"select",
+					"text"
 				],
 				"name": "employmentType"
 			},
@@ -419,8 +461,12 @@
 				"type": "Place"
 			},
 			{
+				"allowedValues": [
+					"TELECOMMUTE"
+				],
 				"fieldTypes": [
-					"select"
+					"select",
+					"text"
 				],
 				"name": "jobLocationType"
 			},
@@ -557,14 +603,36 @@
 				"name": "offers",
 				"properties": [
 					{
+						"allowedValues": [
+							"BackOrder",
+							"Discontinued",
+							"InStock",
+							"InStoreOnly",
+							"LimitedAvailability",
+							"MadeToOrder",
+							"OnlineOnly",
+							"OutOfStock",
+							"PreOrder",
+							"PreSale",
+							"Reserved",
+							"SoldOut"
+						],
 						"fieldTypes": [
-							"select"
+							"select",
+							"text"
 						],
 						"name": "availability"
 					},
 					{
+						"allowedValues": [
+							"DamagedCondition",
+							"NewCondition",
+							"RefurbishedCondition",
+							"UsedCondition"
+						],
 						"fieldTypes": [
-							"select"
+							"select",
+							"text"
 						],
 						"name": "itemCondition"
 					},
