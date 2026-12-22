@@ -193,6 +193,8 @@ public class StructureBuilderDisplayContext {
 						_themeDisplay.getScopeGroupId(), false,
 						"/structure-builder"),
 					_themeDisplay)
+			).put(
+				"structuredDataPreviewURL", this::_getStructuredDataPreviewURL
 			)
 		).put(
 			"defaultLanguageLabels",
@@ -444,6 +446,18 @@ public class StructureBuilderDisplayContext {
 		}
 
 		return _objectFolderExternalReferenceCode;
+	}
+
+	private String _getStructuredDataPreviewURL() {
+		if (!FeatureFlagManagerUtil.isEnabled(
+				_themeDisplay.getCompanyId(), "LPD-114736")) {
+
+			return null;
+		}
+
+		return StringBundler.concat(
+			_themeDisplay.getPortalURL(), _themeDisplay.getPathMain(),
+			"/cms/get-structured-data-preview");
 	}
 
 	private JSONObject _getSystemObjectFieldNamesJSONObject() throws Exception {
