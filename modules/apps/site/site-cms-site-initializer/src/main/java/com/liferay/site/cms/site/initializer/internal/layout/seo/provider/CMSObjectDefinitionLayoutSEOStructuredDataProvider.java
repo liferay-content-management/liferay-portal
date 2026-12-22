@@ -8,9 +8,17 @@ package com.liferay.site.cms.site.initializer.internal.layout.seo.provider;
 import com.liferay.layout.seo.model.LayoutSEOStructuredData;
 import com.liferay.layout.seo.provider.LayoutSEOStructuredDataProvider;
 import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
+import com.liferay.object.constants.ObjectFieldConstants;
+import com.liferay.object.field.setting.util.ObjectFieldSettingUtil;
 import com.liferay.object.model.ObjectDefinition;
+import com.liferay.object.model.ObjectField;
 import com.liferay.object.service.ObjectDefinitionLocalService;
+import com.liferay.object.service.ObjectFieldLocalService;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.TimeZoneUtil;
+
+import java.util.TimeZone;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -41,12 +49,37 @@ public class CMSObjectDefinitionLayoutSEOStructuredDataProvider
 				objectDefinition.getObjectDefinitionId());
 	}
 
+	@Override
+	public String getTimeZoneId(long classPK, String infoFieldName, User user) {
+		ObjectField objectField = _objectFieldLocalService.fetchObjectField(
+			classPK, infoFieldName);
+
+		if ((objectField == null) ||
+			!objectField.compareBusinessType(
+				ObjectFieldConstants.BUSINESS_TYPE_DATE_TIME)) {
+
+			return null;
+		}
+
+		if (objectField.isMetadata()) {
+			TimeZone timeZone = TimeZoneUtil.getDefault();
+
+			return timeZone.getID();
+		}
+
+		return ObjectFieldSettingUtil.getTimeZoneId(
+			objectField.getObjectFieldSettings(), user);
+	}
+
 	@Reference
 	private LayoutSEOStructuredDataLocalService
 		_layoutSEOStructuredDataLocalService;
 
 	@Reference
 	private ObjectDefinitionLocalService _objectDefinitionLocalService;
+
+	@Reference
+	private ObjectFieldLocalService _objectFieldLocalService;
 
 	@Reference
 	private Portal _portal;

@@ -11,6 +11,7 @@ import com.liferay.layout.seo.model.LayoutSEOStructuredData;
 import com.liferay.layout.seo.provider.LayoutSEOStructuredDataProvider;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.service.ObjectDefinitionLocalService;
+import com.liferay.portal.kernel.model.User;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -35,6 +36,18 @@ public class CMSLayoutLayoutSEOStructuredDataProvider
 
 		return _layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
 			objectDefinition.getObjectDefinitionId());
+	}
+
+	@Override
+	public String getTimeZoneId(long classPK, String infoFieldName, User user) {
+		ObjectDefinition objectDefinition = _getObjectDefinition(classPK);
+
+		if (objectDefinition == null) {
+			return null;
+		}
+
+		return _layoutSEOStructuredDataProvider.getTimeZoneId(
+			objectDefinition.getObjectDefinitionId(), infoFieldName, user);
 	}
 
 	private ObjectDefinition _getObjectDefinition(long plid) {
