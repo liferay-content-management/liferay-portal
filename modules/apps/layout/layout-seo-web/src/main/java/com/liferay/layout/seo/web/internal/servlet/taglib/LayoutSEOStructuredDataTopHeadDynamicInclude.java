@@ -58,7 +58,9 @@ import java.io.PrintWriter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
@@ -178,8 +180,27 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 		return null;
 	}
 
+	private String _getDateTime(
+		String infoFieldName,
+		LayoutSEOStructuredDataProvider layoutSEOStructuredDataProvider,
+		LocalDateTime localDateTime, ThemeDisplay themeDisplay) {
+
+		String timeZoneId = layoutSEOStructuredDataProvider.getTimeZoneId(
+			themeDisplay.getPlid(), infoFieldName, themeDisplay.getUser());
+
+		if (timeZoneId == null) {
+			return null;
+		}
+
+		ZonedDateTime zonedDateTime = localDateTime.atZone(
+			ZoneId.of(timeZoneId));
+
+		return _toDateString(Date.from(zonedDateTime.toInstant()));
+	}
+
 	private Object _getFieldValue(
 			String infoFieldName, InfoItemFieldValues infoItemFieldValues,
+			LayoutSEOStructuredDataProvider layoutSEOStructuredDataProvider,
 			String name, ThemeDisplay themeDisplay, String type)
 		throws Exception {
 
@@ -274,6 +295,16 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 
 			return String.valueOf(
 				LocalDate.ofInstant(date.toInstant(), ZoneOffset.UTC));
+		}
+
+		if (value instanceof LocalDateTime) {
+			String dateTime = _getDateTime(
+				infoFieldName, layoutSEOStructuredDataProvider,
+				(LocalDateTime)value, themeDisplay);
+
+			if (dateTime != null) {
+				return dateTime;
+			}
 		}
 
 		return _getValue(value);
@@ -373,12 +404,13 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 		_putProperties(
 			infoItemFieldValues, structuredDataJSONObject,
 			layoutSEOStructuredDataType.getLayoutSEOStructuredDataProperties(),
+			layoutSEOStructuredDataProvider,
 			dataJSONObject.getJSONArray("structuredDataProperties"),
 			themeDisplay, layoutSEOStructuredDataType.getName());
 		_putSystemProperties(
 			httpServletRequest, infoItemFieldValues, structuredDataJSONObject,
 			layoutSEOStructuredDataType.getLayoutSEOStructuredDataProperties(),
-			themeDisplay);
+			layoutSEOStructuredDataProvider, themeDisplay);
 
 		return structuredDataJSONObject;
 	}
@@ -387,6 +419,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 		HttpServletRequest httpServletRequest,
 		InfoItemFieldValues infoItemFieldValues,
 		LayoutSEOStructuredDataProperty layoutSEOStructuredDataProperty,
+		LayoutSEOStructuredDataProvider layoutSEOStructuredDataProvider,
 		ThemeDisplay themeDisplay) {
 
 		String name = layoutSEOStructuredDataProperty.getName();
@@ -423,6 +456,16 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 
 			if (displayDate instanceof Date) {
 				return _toDateString((Date)displayDate);
+			}
+
+			if (displayDate instanceof LocalDateTime) {
+				String dateTime = _getDateTime(
+					"displayDate", layoutSEOStructuredDataProvider,
+					(LocalDateTime)displayDate, themeDisplay);
+
+				if (dateTime != null) {
+					return dateTime;
+				}
 			}
 
 			Object createDate = _getSystemValue(
@@ -504,6 +547,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 			InfoItemFieldValues infoItemFieldValues, JSONObject jsonObject,
 			List<LayoutSEOStructuredDataProperty>
 				layoutSEOStructuredDataProperties,
+			LayoutSEOStructuredDataProvider layoutSEOStructuredDataProvider,
 			JSONArray structuredDataPropertiesJSONArray,
 			ThemeDisplay themeDisplay, String type)
 		throws Exception {
@@ -542,6 +586,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 					infoItemFieldValues, childJSONObject,
 					layoutSEOStructuredDataProperty.
 						getLayoutSEOStructuredDataProperties(),
+					layoutSEOStructuredDataProvider,
 					structuredDataPropertyJSONObject.getJSONArray(
 						"structuredDataProperties"),
 					themeDisplay, layoutSEOStructuredDataProperty.getType());
@@ -567,7 +612,9 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 						_getFieldValue(
 							structuredDataPropertyJSONObject.getString(
 								"fieldKey"),
-							infoItemFieldValues, name, themeDisplay, type)));
+							infoItemFieldValues,
+							layoutSEOStructuredDataProvider, name, themeDisplay,
+							type)));
 			}
 		}
 	}
@@ -576,6 +623,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 		HttpServletRequest httpServletRequest,
 		InfoItemFieldValues infoItemFieldValues, JSONObject jsonObject,
 		List<LayoutSEOStructuredDataProperty> layoutSEOStructuredDataProperties,
+		LayoutSEOStructuredDataProvider layoutSEOStructuredDataProvider,
 		ThemeDisplay themeDisplay) {
 
 		for (LayoutSEOStructuredDataProperty layoutSEOStructuredDataProperty :
@@ -589,7 +637,8 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 				layoutSEOStructuredDataProperty.getName(),
 				_getSystemPropertyValue(
 					httpServletRequest, infoItemFieldValues,
-					layoutSEOStructuredDataProperty, themeDisplay));
+					layoutSEOStructuredDataProperty,
+					layoutSEOStructuredDataProvider, themeDisplay));
 		}
 	}
 
