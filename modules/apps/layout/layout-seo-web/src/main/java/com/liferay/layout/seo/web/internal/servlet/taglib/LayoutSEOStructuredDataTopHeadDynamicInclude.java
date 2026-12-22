@@ -5,13 +5,21 @@
 
 package com.liferay.layout.seo.web.internal.servlet.taglib;
 
+import com.liferay.document.library.helper.DLURLHelper;
+import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.info.constants.InfoDisplayWebKeys;
+import com.liferay.info.field.InfoField;
 import com.liferay.info.field.InfoFieldValue;
+import com.liferay.info.field.type.DateInfoFieldType;
+import com.liferay.info.field.type.FileInfoFieldType;
+import com.liferay.info.field.type.HTMLInfoFieldType;
+import com.liferay.info.field.type.ImageInfoFieldType;
 import com.liferay.info.item.InfoItemDetails;
 import com.liferay.info.item.InfoItemFieldValues;
 import com.liferay.info.item.InfoItemServiceRegistry;
 import com.liferay.info.item.provider.InfoItemFieldValuesProvider;
 import com.liferay.info.type.KeyLocalizedLabelPair;
+import com.liferay.info.type.WebImage;
 import com.liferay.layout.seo.model.LayoutSEOStructuredData;
 import com.liferay.layout.seo.provider.LayoutSEOStructuredDataProvider;
 import com.liferay.layout.seo.structured.data.LayoutSEOStructuredDataProperty;
@@ -20,6 +28,7 @@ import com.liferay.layout.seo.structured.data.LayoutSEOStructuredDataTypeRegistr
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMap;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMapFactory;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
@@ -28,9 +37,12 @@ import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.servlet.taglib.BaseDynamicInclude;
 import com.liferay.portal.kernel.servlet.taglib.DynamicInclude;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.HtmlParserUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 
@@ -43,9 +55,11 @@ import java.io.PrintWriter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
@@ -121,9 +135,17 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 		_serviceTrackerMap.close();
 	}
 
+	private String _getAbsoluteURL(ThemeDisplay themeDisplay, String url) {
+		if (url.startsWith("http")) {
+			return url;
+		}
+
+		return themeDisplay.getPortalURL() + url;
+	}
+
 	private Object _getFieldValue(
 			String infoFieldName, InfoItemFieldValues infoItemFieldValues,
-			String name, ThemeDisplay themeDisplay)
+			String name, ThemeDisplay themeDisplay, String type)
 		throws Exception {
 
 		InfoFieldValue<Object> infoFieldValue =
@@ -144,6 +166,79 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 
 		if (value == null) {
 			return null;
+		}
+
+		InfoField<?> infoField = infoFieldValue.getInfoField();
+
+		if (infoField.getInfoFieldType() instanceof HTMLInfoFieldType) {
+			if (Objects.equals(name, "description") &&
+				Objects.equals(type, "JobPosting")) {
+
+				return _getString(value);
+			}
+
+			return _getString(
+				HtmlParserUtil.extractText(String.valueOf(value)));
+		}
+
+		if (infoField.getInfoFieldType() instanceof FileInfoFieldType ||
+			infoField.getInfoFieldType() instanceof ImageInfoFieldType) {
+
+			if (value instanceof WebImage) {
+				WebImage webImage = (WebImage)value;
+
+				return _getAbsoluteURL(themeDisplay, webImage.getURL());
+			}
+
+			long fileEntryId = GetterUtil.getLong(value);
+
+			if (fileEntryId == 0) {
+				return null;
+			}
+
+			FileEntry fileEntry = _dlAppLocalService.fetchFileEntry(
+				fileEntryId);
+
+			if (fileEntry == null) {
+				if (_log.isDebugEnabled()) {
+					_log.debug(
+						StringBundler.concat(
+							"Skipping property ", name,
+							" mapped to missing file entry ", fileEntryId));
+				}
+
+				return null;
+			}
+
+			return _getAbsoluteURL(
+				themeDisplay,
+				_dlURLHelper.getPreviewURL(
+					fileEntry, fileEntry.getFileVersion(), themeDisplay,
+					StringPool.BLANK));
+		}
+
+		if (value instanceof Collection) {
+			JSONArray jsonArray = JSONUtil.toJSONArray(
+				(Collection<?>)value, this::_getValue);
+
+			if (jsonArray.length() == 0) {
+				return null;
+			}
+
+			if (jsonArray.length() == 1) {
+				return jsonArray.get(0);
+			}
+
+			return jsonArray;
+		}
+
+		if ((value instanceof Date) &&
+			(infoField.getInfoFieldType() instanceof DateInfoFieldType)) {
+
+			Date date = (Date)value;
+
+			return String.valueOf(
+				LocalDate.ofInstant(date.toInstant(), ZoneOffset.UTC));
 		}
 
 		return _getValue(value);
@@ -244,7 +339,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 			infoItemFieldValues, structuredDataJSONObject,
 			layoutSEOStructuredDataType.getLayoutSEOStructuredDataProperties(),
 			dataJSONObject.getJSONArray("structuredDataProperties"),
-			themeDisplay);
+			themeDisplay, layoutSEOStructuredDataType.getName());
 
 		return structuredDataJSONObject;
 	}
@@ -284,7 +379,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 			List<LayoutSEOStructuredDataProperty>
 				layoutSEOStructuredDataProperties,
 			JSONArray structuredDataPropertiesJSONArray,
-			ThemeDisplay themeDisplay)
+			ThemeDisplay themeDisplay, String type)
 		throws Exception {
 
 		if (structuredDataPropertiesJSONArray == null) {
@@ -323,7 +418,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 						getLayoutSEOStructuredDataProperties(),
 					structuredDataPropertyJSONObject.getJSONArray(
 						"structuredDataProperties"),
-					themeDisplay);
+					themeDisplay, layoutSEOStructuredDataProperty.getType());
 
 				if (childJSONObject.length() > 1) {
 					jsonObject.put(name, childJSONObject);
@@ -340,7 +435,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 					name,
 					_getFieldValue(
 						structuredDataPropertyJSONObject.getString("fieldKey"),
-						infoItemFieldValues, name, themeDisplay));
+						infoItemFieldValues, name, themeDisplay, type));
 			}
 		}
 	}
@@ -353,6 +448,12 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		LayoutSEOStructuredDataTopHeadDynamicInclude.class);
+
+	@Reference
+	private DLAppLocalService _dlAppLocalService;
+
+	@Reference
+	private DLURLHelper _dlURLHelper;
 
 	@Reference
 	private InfoItemServiceRegistry _infoItemServiceRegistry;
