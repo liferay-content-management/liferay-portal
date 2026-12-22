@@ -213,6 +213,43 @@ public class StructureBuilderDisplayContextTest {
 		}
 	}
 
+	@Test
+	public void testGetStructuredDataPreviewURL() {
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		mockHttpServletRequest.setAttribute(
+			WebKeys.THEME_DISPLAY,
+			new ThemeDisplay() {
+				{
+					setCompany(Mockito.mock(Company.class));
+					setPathMain("/c");
+					setPortalURL("http://localhost:8080");
+				}
+			});
+
+		StructureBuilderDisplayContext structureBuilderDisplayContext =
+			new StructureBuilderDisplayContext(
+				null, mockHttpServletRequest, null,
+				_layoutSEOStructuredDataTypeRegistry, null, null);
+
+		Assert.assertNull(
+			ReflectionTestUtil.invoke(
+				structureBuilderDisplayContext, "_getStructuredDataPreviewURL",
+				new Class<?>[0]));
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-114736")) {
+
+			Assert.assertEquals(
+				"http://localhost:8080/c/cms/get-structured-data-preview",
+				ReflectionTestUtil.invoke(
+					structureBuilderDisplayContext,
+					"_getStructuredDataPreviewURL", new Class<?>[0]));
+		}
+	}
+
 	private final ObjectDefinitionResource.Builder _builder = Mockito.mock(
 		ObjectDefinitionResource.Builder.class);
 	private final CMSStructureObjectFolderContributor
