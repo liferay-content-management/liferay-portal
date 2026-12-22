@@ -45,6 +45,7 @@ import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HtmlParserUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 
@@ -143,6 +144,38 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 		}
 
 		return themeDisplay.getPortalURL() + url;
+	}
+
+	private Object _getAllowedValue(
+		LayoutSEOStructuredDataProperty layoutSEOStructuredDataProperty,
+		Object value) {
+
+		List<String> allowedValues =
+			layoutSEOStructuredDataProperty.getAllowedValues();
+
+		if (allowedValues.isEmpty() || (value == null)) {
+			return value;
+		}
+
+		String chars = StringUtil.extractChars(String.valueOf(value));
+
+		for (String allowedValue : allowedValues) {
+			if (StringUtil.equalsIgnoreCase(
+					StringUtil.extractChars(allowedValue), chars)) {
+
+				return allowedValue;
+			}
+		}
+
+		if (_log.isDebugEnabled()) {
+			_log.debug(
+				StringBundler.concat(
+					"Skipping property ",
+					layoutSEOStructuredDataProperty.getName(), " with value ",
+					value, " that is not allowed"));
+		}
+
+		return null;
 	}
 
 	private Object _getFieldValue(
@@ -520,15 +553,21 @@ public class LayoutSEOStructuredDataTopHeadDynamicInclude
 			else if (structuredDataPropertyJSONObject.has("value")) {
 				jsonObject.put(
 					name,
-					_getString(
-						structuredDataPropertyJSONObject.getString("value")));
+					_getAllowedValue(
+						layoutSEOStructuredDataProperty,
+						_getString(
+							structuredDataPropertyJSONObject.getString(
+								"value"))));
 			}
 			else {
 				jsonObject.put(
 					name,
-					_getFieldValue(
-						structuredDataPropertyJSONObject.getString("fieldKey"),
-						infoItemFieldValues, name, themeDisplay, type));
+					_getAllowedValue(
+						layoutSEOStructuredDataProperty,
+						_getFieldValue(
+							structuredDataPropertyJSONObject.getString(
+								"fieldKey"),
+							infoItemFieldValues, name, themeDisplay, type)));
 			}
 		}
 	}
