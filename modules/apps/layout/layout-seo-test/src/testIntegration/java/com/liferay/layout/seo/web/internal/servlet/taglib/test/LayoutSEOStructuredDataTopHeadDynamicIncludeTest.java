@@ -74,6 +74,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
@@ -305,7 +306,7 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 
 		InfoFieldValue<Object> displayDateInfoFieldValue = _addInfoFieldValue(
 			DateTimeInfoFieldType.INSTANCE, "displayDate",
-			_getDate(LocalDateTime.of(2026, 12, 2, 8, 0)));
+			LocalDateTime.of(2026, 12, 2, 9, 0));
 
 		String headline = RandomTestUtil.randomString();
 
@@ -429,6 +430,9 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 		_addInfoFieldValue(
 			DateTimeInfoFieldType.INSTANCE, "startDate",
 			LocalDateTime.of(2026, 12, 24, 18, 30));
+		_addInfoFieldValue(
+			DateTimeInfoFieldType.INSTANCE, "validFrom",
+			LocalDateTime.of(2026, 11, 1, 10, 0));
 
 		String locationName = RandomTestUtil.randomString();
 
@@ -512,6 +516,11 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 								"fieldKey", "price"
 							).put(
 								"name", "price"
+							),
+							JSONUtil.put(
+								"fieldKey", "validFrom"
+							).put(
+								"name", "validFrom"
 							))
 					).put(
 						"type", "Offer"
@@ -581,9 +590,11 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 					"availability", "InStock"
 				).put(
 					"price", 25.5
+				).put(
+					"validFrom", "2026-11-01T10:00:00"
 				)
 			).put(
-				"startDate", "2026-12-24T18:30:00"
+				"startDate", "2026-12-24T17:30:00Z"
 			),
 			group, layout);
 	}
@@ -766,6 +777,12 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 		@Override
 		public String getTimeZoneId(
 			long classPK, String infoFieldName, User user) {
+
+			if (Objects.equals(infoFieldName, "displayDate") ||
+				Objects.equals(infoFieldName, "startDate")) {
+
+				return "Europe/Madrid";
+			}
 
 			return null;
 		}
