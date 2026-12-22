@@ -27,6 +27,7 @@ import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -92,6 +93,18 @@ public class LayoutSEOStructuredDataTypeRegistryImplTest {
 
 		Assert.assertEquals(
 			"PostalAddress", layoutSEOStructuredDataProperty.getType());
+		Assert.assertEquals(
+			Collections.emptyList(),
+			layoutSEOStructuredDataProperty.getAllowedValues());
+
+		layoutSEOStructuredDataProperty = _getLayoutSEOStructuredDataProperty(
+			layoutSEOStructuredDataProperties, "eventStatus");
+
+		Assert.assertEquals(
+			Arrays.asList(
+				"EventCancelled", "EventMovedOnline", "EventPostponed",
+				"EventRescheduled", "EventScheduled"),
+			layoutSEOStructuredDataProperty.getAllowedValues());
 	}
 
 	@Test
