@@ -9,9 +9,13 @@ import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.seo.model.LayoutSEOStructuredData;
 import com.liferay.layout.seo.provider.LayoutSEOStructuredDataProvider;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.service.ObjectDefinitionLocalService;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.service.LayoutLocalService;
+import com.liferay.portal.kernel.util.Portal;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -34,6 +38,15 @@ public class CMSLayoutLayoutSEOStructuredDataProvider
 			return null;
 		}
 
+		LayoutSEOStructuredData layoutSEOStructuredData =
+			_layoutSEOStructuredDataLocalService.fetchLayoutSEOStructuredData(
+				objectDefinition.getCompanyId(),
+				_portal.getClassNameId(Layout.class), classPK);
+
+		if (layoutSEOStructuredData != null) {
+			return layoutSEOStructuredData;
+		}
+
 		return _layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
 			objectDefinition.getObjectDefinitionId());
 	}
@@ -51,6 +64,16 @@ public class CMSLayoutLayoutSEOStructuredDataProvider
 	}
 
 	private ObjectDefinition _getObjectDefinition(long plid) {
+		Layout layout = _layoutLocalService.fetchLayout(plid);
+
+		if (layout == null) {
+			return null;
+		}
+
+		if (layout.isDraftLayout()) {
+			plid = layout.getClassPK();
+		}
+
 		LayoutPageTemplateEntry layoutPageTemplateEntry =
 			_layoutPageTemplateEntryLocalService.
 				fetchLayoutPageTemplateEntryByPlid(plid);
@@ -72,8 +95,15 @@ public class CMSLayoutLayoutSEOStructuredDataProvider
 	}
 
 	@Reference
+	private LayoutLocalService _layoutLocalService;
+
+	@Reference
 	private LayoutPageTemplateEntryLocalService
 		_layoutPageTemplateEntryLocalService;
+
+	@Reference
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
 
 	@Reference(
 		target = "(model.class.name=com.liferay.object.model.ObjectDefinition)"
@@ -82,5 +112,8 @@ public class CMSLayoutLayoutSEOStructuredDataProvider
 
 	@Reference
 	private ObjectDefinitionLocalService _objectDefinitionLocalService;
+
+	@Reference
+	private Portal _portal;
 
 }
