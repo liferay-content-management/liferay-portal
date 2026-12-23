@@ -198,6 +198,41 @@ public class CMSObjectDefinitionLayoutSEOStructuredDataProviderTest {
 				RandomTestUtil.nextLong(), "convertToUTCDateTime", user));
 	}
 
+	@Test
+	public void testIsSupported() throws Exception {
+		ObjectFolder objectFolder =
+			_objectFolderLocalService.getObjectFolderByExternalReferenceCode(
+				ObjectFolderConstants.
+					EXTERNAL_REFERENCE_CODE_CONTENT_STRUCTURES,
+				TestPropsValues.getCompanyId());
+
+		ObjectDefinition objectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				"A" + RandomTestUtil.randomString(),
+				ListUtil.fromArray(
+					ObjectFieldUtil.createObjectField(
+						ObjectFieldConstants.BUSINESS_TYPE_TEXT,
+						ObjectFieldConstants.DB_TYPE_STRING,
+						RandomTestUtil.randomString(), "text")),
+				objectFolder.getObjectFolderId(),
+				ObjectDefinitionConstants.SCOPE_DEPOT,
+				TestPropsValues.getUserId());
+
+		Assert.assertTrue(
+			_layoutSEOStructuredDataProvider.isSupported(
+				objectDefinition.getObjectDefinitionId()));
+
+		objectDefinition = ObjectDefinitionTestUtil.publishObjectDefinition();
+
+		Assert.assertFalse(
+			_layoutSEOStructuredDataProvider.isSupported(
+				objectDefinition.getObjectDefinitionId()));
+
+		Assert.assertFalse(
+			_layoutSEOStructuredDataProvider.isSupported(
+				RandomTestUtil.nextLong()));
+	}
+
 	private ObjectFieldSetting _createObjectFieldSetting(String value) {
 		ObjectFieldSetting objectFieldSetting =
 			_objectFieldSettingLocalService.createObjectFieldSetting(0);
