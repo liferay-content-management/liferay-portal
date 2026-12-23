@@ -1,0 +1,61 @@
+{
+	"Article": {
+		"headline": "Five Things We Learned Redesigning Our Checkout"
+	},
+	"BlogPosting": {
+		"headline": "Five Things We Learned Redesigning Our Checkout"
+	},
+	"Event": {
+		"description": "An evening of chamber music by the river.",
+		"eventStatus": "EventScheduled",
+		"location.address.addressCountry": "ES",
+		"location.address.addressLocality": "Bilbao",
+		"location.address.addressRegion": "Bizkaia",
+		"location.address.postalCode": "48013",
+		"location.address.streetAddress": "Example Street 1",
+		"location.name": "Example Conference Center",
+		"name": "Winter Concert in Bilbao",
+		"offers.availability": "InStock",
+		"offers.price": 25,
+		"offers.priceCurrency": "EUR",
+		"offers.url": "https://www.example.com/tickets/winter-concert",
+		"organizer.name": "Bilbao Music Society",
+		"organizer.url": "https://www.example.com",
+		"performer.name": "Example Quartet"
+	},
+	"JobPosting": {
+		"baseSalary.currency": "EUR",
+		"baseSalary.value.maxValue": 45000,
+		"baseSalary.value.minValue": 35000,
+		"baseSalary.value.unitText": "YEAR",
+		"description": "Join our team to build the checkout of our online store.",
+		"employmentType": "FULL_TIME",
+		"hiringOrganization.name": "Example Company",
+		"hiringOrganization.sameAs": "https://www.example.com",
+		"jobLocation.address.addressCountry": "ES",
+		"jobLocation.address.addressLocality": "Bilbao",
+		"jobLocation.address.addressRegion": "Bizkaia",
+		"jobLocation.address.postalCode": "48013",
+		"jobLocation.address.streetAddress": "Example Street 1",
+		"jobLocationType": "TELECOMMUTE",
+		"title": "Senior Frontend Developer"
+	},
+	"NewsArticle": {
+		"headline": "Five Things We Learned Redesigning Our Checkout"
+	},
+	"Product": {
+		"brand.name": "Example Brand",
+		"color": "Blue",
+		"description": "A lightweight backpack for everyday use.",
+		"gtin": "08412345678905",
+		"material": "Recycled polyester",
+		"mpn": "BP-2026-BL",
+		"name": "Everyday Backpack",
+		"offers.availability": "InStock",
+		"offers.itemCondition": "NewCondition",
+		"offers.price": 49.9,
+		"offers.priceCurrency": "EUR",
+		"offers.url": "https://www.example.com/shop/everyday-backpack",
+		"sku": "BP-001"
+	}
+}

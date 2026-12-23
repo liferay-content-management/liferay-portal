@@ -5,6 +5,7 @@
 
 package com.liferay.layout.seo.structured.data;
 
+import com.liferay.info.form.InfoForm;
 import com.liferay.info.item.InfoItemFieldValues;
 import com.liferay.layout.seo.provider.LayoutSEOStructuredDataProvider;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -24,6 +25,12 @@ public interface LayoutSEOStructuredDataJSONObjectMapper {
 			long classPK, String data, InfoItemFieldValues infoItemFieldValues,
 			LayoutSEOStructuredDataProvider layoutSEOStructuredDataProvider,
 			Locale locale, ThemeDisplay themeDisplay, String url)
+		throws Exception;
+
+	public JSONObject toSampleJSONObject(
+			long classPK, String data, InfoForm infoForm,
+			LayoutSEOStructuredDataProvider layoutSEOStructuredDataProvider,
+			Locale locale, ThemeDisplay themeDisplay)
 		throws Exception;
 
 }

@@ -9,10 +9,16 @@ import com.liferay.document.library.helper.DLURLHelper;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.info.field.InfoField;
 import com.liferay.info.field.InfoFieldValue;
+import com.liferay.info.field.type.BooleanInfoFieldType;
 import com.liferay.info.field.type.DateInfoFieldType;
+import com.liferay.info.field.type.DateTimeInfoFieldType;
 import com.liferay.info.field.type.FileInfoFieldType;
 import com.liferay.info.field.type.HTMLInfoFieldType;
 import com.liferay.info.field.type.ImageInfoFieldType;
+import com.liferay.info.field.type.InfoFieldType;
+import com.liferay.info.field.type.NumberInfoFieldType;
+import com.liferay.info.field.type.TextInfoFieldType;
+import com.liferay.info.form.InfoForm;
 import com.liferay.info.item.InfoItemFieldValues;
 import com.liferay.info.type.KeyLocalizedLabelPair;
 import com.liferay.info.type.WebImage;
@@ -48,10 +54,13 @@ import java.time.temporal.ChronoUnit;
 
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 
@@ -97,6 +106,101 @@ public class LayoutSEOStructuredDataJSONObjectMapperImpl
 			layoutSEOStructuredDataProvider, locale, themeDisplay, url);
 
 		return structuredDataJSONObject;
+	}
+
+	@Override
+	public JSONObject toSampleJSONObject(
+			long classPK, String data, InfoForm infoForm,
+			LayoutSEOStructuredDataProvider layoutSEOStructuredDataProvider,
+			Locale locale, ThemeDisplay themeDisplay)
+		throws Exception {
+
+		JSONObject dataJSONObject = _jsonFactory.createJSONObject(data);
+
+		InfoItemFieldValues.Builder builder = InfoItemFieldValues.builder();
+
+		_addSampleInfoFieldValues(
+			builder, new HashSet<>(), infoForm, locale, StringPool.BLANK,
+			_structuredDataSamplesJSONObject.getJSONObject(
+				dataJSONObject.getString("type")),
+			dataJSONObject.getJSONArray("structuredDataProperties"));
+
+		builder.infoFieldValue(
+			_getSampleInfoFieldValue("author", "Jane Doe")
+		).infoFieldValue(
+			_getSampleInfoFieldValue(
+				"displayDate", Date.from(Instant.parse("2026-11-05T08:00:00Z")))
+		).infoFieldValue(
+			_getSampleInfoFieldValue(
+				"modifiedDate",
+				Date.from(Instant.parse("2026-11-12T16:20:00Z")))
+		);
+
+		return toJSONObject(
+			classPK, data, builder.build(), layoutSEOStructuredDataProvider,
+			locale, themeDisplay, "https://www.example.com/web/site/sample");
+	}
+
+	@Activate
+	protected void activate() throws Exception {
+		_structuredDataSamplesJSONObject = _jsonFactory.createJSONObject(
+			StringUtil.read(
+				getClass(), "dependencies/structured-data-samples.json"));
+	}
+
+	private void _addSampleInfoFieldValues(
+		InfoItemFieldValues.Builder builder, Set<String> fieldKeys,
+		InfoForm infoForm, Locale locale, String path,
+		JSONObject samplesJSONObject,
+		JSONArray structuredDataPropertiesJSONArray) {
+
+		if (structuredDataPropertiesJSONArray == null) {
+			return;
+		}
+
+		for (int i = 0; i < structuredDataPropertiesJSONArray.length(); i++) {
+			JSONObject structuredDataPropertyJSONObject =
+				structuredDataPropertiesJSONArray.getJSONObject(i);
+
+			String propertyPath =
+				path + structuredDataPropertyJSONObject.getString("name");
+
+			if (structuredDataPropertyJSONObject.has(
+					"structuredDataProperties")) {
+
+				_addSampleInfoFieldValues(
+					builder, fieldKeys, infoForm, locale,
+					propertyPath + StringPool.PERIOD, samplesJSONObject,
+					structuredDataPropertyJSONObject.getJSONArray(
+						"structuredDataProperties"));
+
+				continue;
+			}
+
+			String fieldKey = structuredDataPropertyJSONObject.getString(
+				"fieldKey");
+
+			if (Validator.isNull(fieldKey) || !fieldKeys.add(fieldKey)) {
+				continue;
+			}
+
+			InfoField<?> infoField = infoForm.getInfoField(fieldKey);
+
+			if (infoField == null) {
+				continue;
+			}
+
+			Object sample = null;
+
+			if (samplesJSONObject != null) {
+				sample = samplesJSONObject.get(propertyPath);
+			}
+
+			builder.infoFieldValue(
+				new InfoFieldValue<>(
+					(InfoField<InfoFieldType>)infoField,
+					_getSampleValue(infoField, locale, sample)));
+		}
 	}
 
 	private String _getAbsoluteURL(ThemeDisplay themeDisplay, String url) {
@@ -285,6 +389,65 @@ public class LayoutSEOStructuredDataJSONObjectMapperImpl
 		}
 
 		return null;
+	}
+
+	private InfoFieldValue<Object> _getSampleInfoFieldValue(
+		String name, Object value) {
+
+		return new InfoFieldValue<>(
+			InfoField.builder(
+			).infoFieldType(
+				TextInfoFieldType.INSTANCE
+			).namespace(
+				StringPool.BLANK
+			).name(
+				name
+			).build(),
+			value);
+	}
+
+	private Object _getSampleValue(
+		InfoField<?> infoField, Locale locale, Object sample) {
+
+		InfoFieldType infoFieldType = infoField.getInfoFieldType();
+
+		if (infoFieldType instanceof BooleanInfoFieldType) {
+			return true;
+		}
+
+		if (infoFieldType instanceof DateInfoFieldType) {
+			return Date.from(Instant.parse("2026-12-24T00:00:00Z"));
+		}
+
+		if (infoFieldType instanceof DateTimeInfoFieldType) {
+			return LocalDateTime.parse("2026-12-24T19:30:00");
+		}
+
+		if (infoFieldType instanceof FileInfoFieldType ||
+			infoFieldType instanceof ImageInfoFieldType) {
+
+			return new WebImage("https://www.example.com/images/sample.jpg");
+		}
+
+		if (infoFieldType instanceof NumberInfoFieldType) {
+			if (sample instanceof Number) {
+				return sample;
+			}
+
+			return 1;
+		}
+
+		String text = infoField.getLabel(locale);
+
+		if (sample != null) {
+			text = String.valueOf(sample);
+		}
+
+		if (infoFieldType instanceof HTMLInfoFieldType) {
+			return StringBundler.concat("<p>", text, "</p>");
+		}
+
+		return text;
 	}
 
 	private String _getString(Object value) {
@@ -540,5 +703,7 @@ public class LayoutSEOStructuredDataJSONObjectMapperImpl
 	@Reference
 	private LayoutSEOStructuredDataTypeRegistry
 		_layoutSEOStructuredDataTypeRegistry;
+
+	private JSONObject _structuredDataSamplesJSONObject;
 
 }
