@@ -7,6 +7,10 @@ package com.liferay.journal.web.internal.asset.model;
 
 import com.liferay.asset.kernel.model.BaseAssetRenderer;
 import com.liferay.journal.model.JournalFeed;
+import com.liferay.journal.web.internal.security.permission.resource.JournalFeedPermission;
+import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
 
 import jakarta.portlet.PortletRequest;
 import jakarta.portlet.PortletResponse;
@@ -70,6 +74,14 @@ public class JournalFeedAssetRenderer extends BaseAssetRenderer<JournalFeed> {
 	@Override
 	public String getUuid() {
 		return _feed.getUuid();
+	}
+
+	@Override
+	public boolean hasViewPermission(PermissionChecker permissionChecker)
+		throws PortalException {
+
+		return JournalFeedPermission.contains(
+			permissionChecker, _feed, ActionKeys.VIEW);
 	}
 
 	@Override
