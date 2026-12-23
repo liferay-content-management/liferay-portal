@@ -15,6 +15,8 @@ import com.liferay.layout.content.service.LayoutContentVersionLocalService;
 import com.liferay.layout.manager.LayoutLockManager;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.test.util.DisplayPageTemplateTestUtil;
+import com.liferay.layout.seo.model.LayoutSEOStructuredData;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.layout.utility.page.kernel.constants.LayoutUtilityPageEntryConstants;
@@ -24,12 +26,14 @@ import com.liferay.petra.concurrent.DefaultNoticeableFuture;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.exception.LockedLayoutException;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -42,6 +46,7 @@ import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
+import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
@@ -83,8 +88,10 @@ public class LayoutLocalServiceWrapperTest {
 	}
 
 	@Test
-	@TestInfo({"LPD-99344", "LPD-103832"})
+	@TestInfo({"LPD-99344", "LPD-103832", "LPD-123426"})
 	public void testCopyLayoutContent() throws Exception {
+		_testCopyLayoutContentWithLayoutSEOStructuredData();
+
 		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
 
 		List<LayoutContentVersion> layoutContentVersions =
@@ -259,6 +266,70 @@ public class LayoutLocalServiceWrapperTest {
 		}
 	}
 
+	private void _testCopyLayoutContentWithLayoutSEOStructuredData()
+		throws Exception {
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			DisplayPageTemplateTestUtil.addDisplayPageTemplate(
+				_group.getGroupId());
+
+		Layout layout = _layoutLocalService.getLayout(
+			layoutPageTemplateEntry.getPlid());
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		long classNameId = _classNameLocalService.getClassNameId(Layout.class);
+		String structuredDataJSON = JSONUtil.put(
+			"type", "Article"
+		).toString();
+
+		_layoutSEOStructuredDataLocalService.addOrUpdateLayoutSEOStructuredData(
+			TestPropsValues.getUserId(), _group.getGroupId(), classNameId,
+			draftLayout.getPlid(), structuredDataJSON, true,
+			ServiceContextTestUtil.getServiceContext());
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					false, "LPD-114736")) {
+
+			_layoutLocalService.copyLayoutContent(draftLayout, layout);
+		}
+
+		Assert.assertNull(
+			_layoutSEOStructuredDataLocalService.fetchLayoutSEOStructuredData(
+				layout.getCompanyId(), classNameId, layout.getPlid()));
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-114736")) {
+
+			_layoutLocalService.copyLayoutContent(
+				_layoutLocalService.getLayout(draftLayout.getPlid()),
+				_layoutLocalService.getLayout(layout.getPlid()));
+
+			LayoutSEOStructuredData layoutSEOStructuredData =
+				_layoutSEOStructuredDataLocalService.
+					fetchLayoutSEOStructuredData(
+						layout.getCompanyId(), classNameId, layout.getPlid());
+
+			Assert.assertEquals(
+				structuredDataJSON, layoutSEOStructuredData.getData());
+			Assert.assertTrue(layoutSEOStructuredData.isEnabled());
+
+			_layoutSEOStructuredDataLocalService.deleteLayoutSEOStructuredData(
+				draftLayout.getCompanyId(), classNameId, draftLayout.getPlid());
+
+			_layoutLocalService.copyLayoutContent(
+				_layoutLocalService.getLayout(draftLayout.getPlid()),
+				_layoutLocalService.getLayout(layout.getPlid()));
+
+			Assert.assertNull(
+				_layoutSEOStructuredDataLocalService.
+					fetchLayoutSEOStructuredData(
+						layout.getCompanyId(), classNameId, layout.getPlid()));
+		}
+	}
+
 	private void _testCopyLayoutContentWithUserFromOtherCompany()
 		throws Exception {
 
@@ -296,6 +367,9 @@ public class LayoutLocalServiceWrapperTest {
 	}
 
 	@Inject
+	private ClassNameLocalService _classNameLocalService;
+
+	@Inject
 	private CTCollectionLocalService _ctCollectionLocalService;
 
 	@Inject
@@ -315,6 +389,10 @@ public class LayoutLocalServiceWrapperTest {
 
 	@Inject
 	private LayoutLockManager _layoutLockManager;
+
+	@Inject
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
 
 	@Inject
 	private LayoutUtilityPageEntryLocalService
