@@ -24,8 +24,10 @@ import com.liferay.object.service.ObjectFieldSettingLocalService;
 import com.liferay.object.service.ObjectFolderLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
+import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
@@ -91,7 +93,7 @@ public class CMSLayoutLayoutSEOStructuredDataProviderTest {
 			_layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
 				layoutPageTemplateEntry1.getPlid()));
 
-		LayoutSEOStructuredData layoutSEOStructuredData =
+		LayoutSEOStructuredData layoutSEOStructuredData1 =
 			_layoutSEOStructuredDataLocalService.
 				addOrUpdateLayoutSEOStructuredData(
 					TestPropsValues.getUserId(), 0,
@@ -104,9 +106,59 @@ public class CMSLayoutLayoutSEOStructuredDataProviderTest {
 					true, ServiceContextTestUtil.getServiceContext());
 
 		Assert.assertEquals(
-			layoutSEOStructuredData,
+			layoutSEOStructuredData1,
 			_layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
 				layoutPageTemplateEntry1.getPlid()));
+
+		Layout layout = _layoutLocalService.getLayout(
+			layoutPageTemplateEntry1.getPlid());
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		LayoutSEOStructuredData layoutSEOStructuredData2 =
+			_layoutSEOStructuredDataLocalService.
+				addOrUpdateLayoutSEOStructuredData(
+					TestPropsValues.getUserId(), TestPropsValues.getGroupId(),
+					_classNameLocalService.getClassNameId(Layout.class),
+					draftLayout.getPlid(),
+					JSONUtil.put(
+						"type", "Event"
+					).toString(),
+					false, ServiceContextTestUtil.getServiceContext());
+
+		Assert.assertEquals(
+			layoutSEOStructuredData2,
+			_layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
+				draftLayout.getPlid()));
+
+		Assert.assertEquals(
+			layoutSEOStructuredData1,
+			_layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
+				layout.getPlid()));
+
+		_layoutSEOStructuredDataLocalService.deleteLayoutSEOStructuredData(
+			layoutSEOStructuredData2);
+
+		LayoutSEOStructuredData layoutSEOStructuredData3 =
+			_layoutSEOStructuredDataLocalService.
+				addOrUpdateLayoutSEOStructuredData(
+					TestPropsValues.getUserId(), TestPropsValues.getGroupId(),
+					_classNameLocalService.getClassNameId(Layout.class),
+					layout.getPlid(),
+					JSONUtil.put(
+						"type", "Event"
+					).toString(),
+					false, ServiceContextTestUtil.getServiceContext());
+
+		Assert.assertEquals(
+			layoutSEOStructuredData1,
+			_layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
+				draftLayout.getPlid()));
+
+		Assert.assertEquals(
+			layoutSEOStructuredData3,
+			_layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
+				layout.getPlid()));
 
 		// Display page template of another type
 
@@ -147,6 +199,15 @@ public class CMSLayoutLayoutSEOStructuredDataProviderTest {
 				_classNameLocalService.getClassNameId(
 					objectDefinition2.getClassName()),
 				null);
+
+		_layoutSEOStructuredDataLocalService.addOrUpdateLayoutSEOStructuredData(
+			TestPropsValues.getUserId(), TestPropsValues.getGroupId(),
+			_classNameLocalService.getClassNameId(Layout.class),
+			layoutPageTemplateEntry3.getPlid(),
+			JSONUtil.put(
+				"type", "Article"
+			).toString(),
+			true, ServiceContextTestUtil.getServiceContext());
 
 		Assert.assertNull(
 			_layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
@@ -214,6 +275,9 @@ public class CMSLayoutLayoutSEOStructuredDataProviderTest {
 
 	@Inject
 	private ClassNameLocalService _classNameLocalService;
+
+	@Inject
+	private LayoutLocalService _layoutLocalService;
 
 	@Inject
 	private LayoutSEOStructuredDataLocalService
