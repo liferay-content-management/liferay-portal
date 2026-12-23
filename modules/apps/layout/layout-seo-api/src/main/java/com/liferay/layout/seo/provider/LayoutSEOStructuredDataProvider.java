@@ -17,4 +17,6 @@ public interface LayoutSEOStructuredDataProvider {
 
 	public String getTimeZoneId(long classPK, String infoFieldName, User user);
 
+	public boolean isSupported(long classPK);
+
 }

@@ -787,6 +787,11 @@ public class LayoutSEOStructuredDataTopHeadDynamicIncludeTest {
 			return null;
 		}
 
+		@Override
+		public boolean isSupported(long classPK) {
+			return true;
+		}
+
 		private final long[] _plids;
 
 	}

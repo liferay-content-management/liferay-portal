@@ -71,6 +71,18 @@ public class CMSObjectDefinitionLayoutSEOStructuredDataProvider
 			objectField.getObjectFieldSettings(), user);
 	}
 
+	@Override
+	public boolean isSupported(long classPK) {
+		ObjectDefinition objectDefinition =
+			_objectDefinitionLocalService.fetchObjectDefinition(classPK);
+
+		if ((objectDefinition == null) || !objectDefinition.isCMS()) {
+			return false;
+		}
+
+		return true;
+	}
+
 	@Reference
 	private LayoutSEOStructuredDataLocalService
 		_layoutSEOStructuredDataLocalService;

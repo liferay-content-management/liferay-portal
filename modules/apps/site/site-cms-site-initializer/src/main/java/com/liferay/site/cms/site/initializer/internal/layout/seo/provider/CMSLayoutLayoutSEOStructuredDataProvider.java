@@ -63,6 +63,17 @@ public class CMSLayoutLayoutSEOStructuredDataProvider
 			objectDefinition.getObjectDefinitionId(), infoFieldName, user);
 	}
 
+	@Override
+	public boolean isSupported(long classPK) {
+		ObjectDefinition objectDefinition = _getObjectDefinition(classPK);
+
+		if (objectDefinition == null) {
+			return false;
+		}
+
+		return true;
+	}
+
 	private ObjectDefinition _getObjectDefinition(long plid) {
 		Layout layout = _layoutLocalService.fetchLayout(plid);
 
