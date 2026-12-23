@@ -30,12 +30,17 @@ import com.liferay.layout.seo.canonical.url.LayoutSEOCanonicalURLProvider;
 import com.liferay.layout.seo.kernel.LayoutSEOLinkManager;
 import com.liferay.layout.seo.model.LayoutSEOEntry;
 import com.liferay.layout.seo.model.LayoutSEOSite;
+import com.liferay.layout.seo.model.LayoutSEOStructuredData;
+import com.liferay.layout.seo.provider.LayoutSEOStructuredDataProvider;
 import com.liferay.layout.seo.service.LayoutSEOEntryLocalServiceUtil;
 import com.liferay.layout.seo.service.LayoutSEOSiteLocalService;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.layout.seo.web.internal.helper.LayoutSEOMetaRobotsHelper;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.json.JSONFactoryUtil;
+import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.log.Log;
@@ -93,6 +98,8 @@ public class LayoutsSEODisplayContext {
 		LayoutSEOLinkManager layoutSEOLinkManager,
 		LayoutSEOMetaRobotsHelper layoutSEOMetaRobotsHelper,
 		LayoutSEOSiteLocalService layoutSEOSiteLocalService,
+		LayoutSEOStructuredDataLocalService layoutSEOStructuredDataLocalService,
+		LayoutSEOStructuredDataProvider layoutSEOStructuredDataProvider,
 		LiferayPortletRequest liferayPortletRequest,
 		LiferayPortletResponse liferayPortletResponse) {
 
@@ -107,6 +114,9 @@ public class LayoutsSEODisplayContext {
 		_layoutSEOLinkManager = layoutSEOLinkManager;
 		_layoutSEOMetaRobotsHelper = layoutSEOMetaRobotsHelper;
 		_layoutSEOSiteLocalService = layoutSEOSiteLocalService;
+		_layoutSEOStructuredDataLocalService =
+			layoutSEOStructuredDataLocalService;
+		_layoutSEOStructuredDataProvider = layoutSEOStructuredDataProvider;
 		_liferayPortletRequest = liferayPortletRequest;
 		_liferayPortletResponse = liferayPortletResponse;
 
@@ -246,6 +256,26 @@ public class LayoutsSEODisplayContext {
 		}
 
 		return selLayoutSEOEntry.getGroupId();
+	}
+
+	public JSONObject getInheritedStructuredDataJSONObject()
+		throws PortalException {
+
+		if ((_layoutSEOStructuredDataProvider == null) ||
+			(getStructuredDataJSONObject() != null)) {
+
+			return null;
+		}
+
+		Layout layout = _getDraftLayout();
+
+		if (layout == null) {
+			return null;
+		}
+
+		return _toJSONObject(
+			_layoutSEOStructuredDataProvider.getLayoutSEOStructuredData(
+				layout.getPlid()));
 	}
 
 	public String getItemSelectorURL() {
@@ -571,6 +601,19 @@ public class LayoutsSEODisplayContext {
 				!sitemapInclude));
 	}
 
+	public JSONObject getStructuredDataJSONObject() throws PortalException {
+		Layout layout = _getDraftLayout();
+
+		if (layout == null) {
+			return null;
+		}
+
+		return _toJSONObject(
+			_layoutSEOStructuredDataLocalService.fetchLayoutSEOStructuredData(
+				layout.getCompanyId(), PortalUtil.getClassNameId(Layout.class),
+				layout.getPlid()));
+	}
+
 	public boolean isIncludeChildLayoutsInSitemap() {
 		Layout selLayout = getSelLayout();
 
@@ -678,6 +721,16 @@ public class LayoutsSEODisplayContext {
 		return layoutPageTemplateEntry.getClassTypeId();
 	}
 
+	private Layout _getDraftLayout() {
+		Layout layout = getSelLayout();
+
+		if (layout.isDraftLayout()) {
+			return layout;
+		}
+
+		return layout.fetchDraftLayout();
+	}
+
 	private InfoForm _getInfoForm() throws NoSuchFormVariationException {
 		InfoItemFormProvider<?> infoItemFormProvider =
 			_infoItemServiceRegistry.getFirstInfoItemService(
@@ -775,6 +828,21 @@ public class LayoutsSEODisplayContext {
 		return infoItemClassDetails.getLabel(_themeDisplay.getLocale());
 	}
 
+	private JSONObject _toJSONObject(
+			LayoutSEOStructuredData layoutSEOStructuredData)
+		throws PortalException {
+
+		if (layoutSEOStructuredData == null) {
+			return null;
+		}
+
+		return JSONFactoryUtil.createJSONObject(
+			layoutSEOStructuredData.getData()
+		).put(
+			"enabled", layoutSEOStructuredData.isEnabled()
+		);
+	}
+
 	private static final Log _log = LogFactoryUtil.getLog(
 		LayoutsSEODisplayContext.class);
 
@@ -794,6 +862,10 @@ public class LayoutsSEODisplayContext {
 	private final LayoutSEOLinkManager _layoutSEOLinkManager;
 	private final LayoutSEOMetaRobotsHelper _layoutSEOMetaRobotsHelper;
 	private final LayoutSEOSiteLocalService _layoutSEOSiteLocalService;
+	private final LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
+	private final LayoutSEOStructuredDataProvider
+		_layoutSEOStructuredDataProvider;
 	private final LiferayPortletRequest _liferayPortletRequest;
 	private final LiferayPortletResponse _liferayPortletResponse;
 	private Boolean _privateLayout;

@@ -15,7 +15,9 @@ import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.seo.canonical.url.LayoutSEOCanonicalURLProvider;
 import com.liferay.layout.seo.kernel.LayoutSEOLinkManager;
+import com.liferay.layout.seo.provider.LayoutSEOStructuredDataProvider;
 import com.liferay.layout.seo.service.LayoutSEOSiteLocalService;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.layout.seo.web.internal.constants.LayoutSEOWebKeys;
 import com.liferay.layout.seo.web.internal.display.context.LayoutsSEODisplayContext;
 import com.liferay.layout.seo.web.internal.helper.LayoutSEOMetaRobotsHelper;
@@ -23,6 +25,7 @@ import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.module.service.Snapshot;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.servlet.RequestDispatcherUtil;
 import com.liferay.portal.kernel.util.JavaConstants;
@@ -99,6 +102,8 @@ public abstract class BaseLayoutScreenNavigationEntry
 				layoutPageTemplateEntryLocalService,
 				layoutSEOCanonicalURLProvider, layoutSEOLinkManager,
 				layoutSEOMetaRobotsHelper, layoutSEOSiteLocalService,
+				layoutSEOStructuredDataLocalService,
+				_layoutSEOStructuredDataProviderSnapshot.get(),
 				portal.getLiferayPortletRequest(
 					(PortletRequest)httpServletRequest.getAttribute(
 						JavaConstants.JAKARTA_PORTLET_REQUEST)),
@@ -145,9 +150,19 @@ public abstract class BaseLayoutScreenNavigationEntry
 	protected LayoutSEOSiteLocalService layoutSEOSiteLocalService;
 
 	@Reference
+	protected LayoutSEOStructuredDataLocalService
+		layoutSEOStructuredDataLocalService;
+
+	@Reference
 	protected Portal portal;
 
 	@Reference(target = "(osgi.web.symbolicname=com.liferay.layout.seo.web)")
 	protected ServletContext servletContext;
+
+	private static final Snapshot<LayoutSEOStructuredDataProvider>
+		_layoutSEOStructuredDataProviderSnapshot = new Snapshot<>(
+			BaseLayoutScreenNavigationEntry.class,
+			LayoutSEOStructuredDataProvider.class,
+			"(model.class.name=com.liferay.portal.kernel.model.Layout)", true);
 
 }
