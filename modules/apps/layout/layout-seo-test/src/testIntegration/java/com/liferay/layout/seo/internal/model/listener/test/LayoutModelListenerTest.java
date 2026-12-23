@@ -6,13 +6,19 @@
 package com.liferay.layout.seo.internal.model.listener.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
+import com.liferay.layout.page.template.test.util.DisplayPageTemplateTestUtil;
 import com.liferay.layout.seo.model.LayoutSEOEntry;
 import com.liferay.layout.seo.model.LayoutSEOEntryCustomMetaTagProperty;
+import com.liferay.layout.seo.model.LayoutSEOStructuredData;
 import com.liferay.layout.seo.service.LayoutSEOEntryLocalService;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.layout.test.util.LayoutTestUtil;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutConstants;
+import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
@@ -24,6 +30,7 @@ import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
+import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -44,7 +51,9 @@ public class LayoutModelListenerTest {
 	@ClassRule
 	@Rule
 	public static final AggregateTestRule aggregateTestRule =
-		new LiferayIntegrationTestRule();
+		new AggregateTestRule(
+			new LiferayIntegrationTestRule(),
+			PermissionCheckerMethodTestRule.INSTANCE);
 
 	@Before
 	public void setUp() throws Exception {
@@ -52,7 +61,33 @@ public class LayoutModelListenerTest {
 	}
 
 	@Test
-	public void testDeleteLayoutDeletesLayoutSEOEntry() throws Exception {
+	public void testOnBeforeRemove() throws Exception {
+		_testOnBeforeRemoveWithLayoutSEOEntry();
+		_testOnBeforeRemoveWithLayoutSEOStructuredData();
+	}
+
+	private void _addLayoutSEOStructuredData(Layout layout) throws Exception {
+		_layoutSEOStructuredDataLocalService.addOrUpdateLayoutSEOStructuredData(
+			TestPropsValues.getUserId(), layout.getGroupId(),
+			_classNameLocalService.getClassNameId(Layout.class),
+			layout.getPlid(),
+			JSONUtil.put(
+				"type", "Article"
+			).toString(),
+			true, ServiceContextTestUtil.getServiceContext());
+	}
+
+	private LayoutSEOStructuredData _fetchLayoutSEOStructuredData(
+		Layout layout) {
+
+		return _layoutSEOStructuredDataLocalService.
+			fetchLayoutSEOStructuredData(
+				layout.getCompanyId(),
+				_classNameLocalService.getClassNameId(Layout.class),
+				layout.getPlid());
+	}
+
+	private void _testOnBeforeRemoveWithLayoutSEOEntry() throws Exception {
 		Layout layout = LayoutTestUtil.addTypePortletLayout(
 			_group.getGroupId(), RandomTestUtil.randomString(),
 			LayoutConstants.DEFAULT_PARENT_LAYOUT_ID);
@@ -92,6 +127,31 @@ public class LayoutModelListenerTest {
 					layoutSEOEntry.getLayoutSEOEntryId())));
 	}
 
+	private void _testOnBeforeRemoveWithLayoutSEOStructuredData()
+		throws Exception {
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			DisplayPageTemplateTestUtil.addDisplayPageTemplate(
+				_group.getGroupId());
+
+		Layout layout = _layoutLocalService.getLayout(
+			layoutPageTemplateEntry.getPlid());
+
+		_addLayoutSEOStructuredData(layout);
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		_addLayoutSEOStructuredData(draftLayout);
+
+		_layoutLocalService.deleteLayout(layout);
+
+		Assert.assertNull(_fetchLayoutSEOStructuredData(draftLayout));
+		Assert.assertNull(_fetchLayoutSEOStructuredData(layout));
+	}
+
+	@Inject
+	private ClassNameLocalService _classNameLocalService;
+
 	@DeleteAfterTestRun
 	private Group _group;
 
@@ -100,5 +160,9 @@ public class LayoutModelListenerTest {
 
 	@Inject
 	private LayoutSEOEntryLocalService _layoutSEOEntryLocalService;
+
+	@Inject
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
 
 }
