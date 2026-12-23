@@ -61,11 +61,11 @@ public class JournalFeedAssetRendererTest {
 	@Test
 	@TestInfo("LPD-123520")
 	public void testHasViewPermission() throws Exception {
-		JournalFeed journalFeed = _addJournalFeed();
-
 		AssetRendererFactory<?> assetRendererFactory =
 			AssetRendererFactoryRegistryUtil.getAssetRendererFactoryByClassName(
 				JournalFeed.class.getName());
+
+		JournalFeed journalFeed = _addJournalFeed();
 
 		AssetRenderer<?> assetRenderer = assetRendererFactory.getAssetRenderer(
 			journalFeed.getId());
