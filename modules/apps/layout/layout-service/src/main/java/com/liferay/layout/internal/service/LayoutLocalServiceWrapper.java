@@ -30,7 +30,9 @@ import com.liferay.layout.page.template.service.LayoutPageTemplateStructureLocal
 import com.liferay.layout.page.template.service.LayoutPageTemplateStructureRelElementVariationLocalService;
 import com.liferay.layout.page.template.util.CheckUnlockedLayoutThreadLocal;
 import com.liferay.layout.seo.model.LayoutSEOEntry;
+import com.liferay.layout.seo.model.LayoutSEOStructuredData;
 import com.liferay.layout.seo.service.LayoutSEOEntryLocalService;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.layout.service.LayoutClassedModelUsageLocalService;
 import com.liferay.layout.util.structure.DeletedLayoutStructureItem;
 import com.liferay.layout.util.structure.FragmentStyledLayoutStructureItem;
@@ -43,6 +45,7 @@ import com.liferay.portal.kernel.comment.CommentManager;
 import com.liferay.portal.kernel.exception.LockedLayoutException;
 import com.liferay.portal.kernel.exception.NoSuchLayoutException;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.log.Log;
@@ -704,6 +707,40 @@ public class LayoutLocalServiceWrapper
 		_layoutSEOEntryLocalService.copyLayoutSEOEntry(
 			userId, targetLayout.getGroupId(), targetLayout.isPrivateLayout(),
 			targetLayout.getLayoutId(), layoutSEOEntry,
+			ServiceContextThreadLocal.getServiceContext());
+	}
+
+	private void _copyLayoutSEOStructuredData(
+			Layout sourceLayout, Layout targetLayout, long userId)
+		throws Exception {
+
+		if (!FeatureFlagManagerUtil.isEnabled(
+				sourceLayout.getCompanyId(), "LPD-114736") ||
+			!sourceLayout.isTypeAssetDisplay() ||
+			!targetLayout.isTypeAssetDisplay()) {
+
+			return;
+		}
+
+		long classNameId = _portal.getClassNameId(Layout.class);
+
+		LayoutSEOStructuredData layoutSEOStructuredData =
+			_layoutSEOStructuredDataLocalService.fetchLayoutSEOStructuredData(
+				sourceLayout.getCompanyId(), classNameId,
+				sourceLayout.getPlid());
+
+		if (layoutSEOStructuredData == null) {
+			_layoutSEOStructuredDataLocalService.deleteLayoutSEOStructuredData(
+				targetLayout.getCompanyId(), classNameId,
+				targetLayout.getPlid());
+
+			return;
+		}
+
+		_layoutSEOStructuredDataLocalService.addOrUpdateLayoutSEOStructuredData(
+			userId, targetLayout.getGroupId(), classNameId,
+			targetLayout.getPlid(), layoutSEOStructuredData.getData(),
+			layoutSEOStructuredData.isEnabled(),
 			ServiceContextThreadLocal.getServiceContext());
 	}
 
@@ -1721,6 +1758,10 @@ public class LayoutLocalServiceWrapper
 	private LayoutSEOEntryLocalService _layoutSEOEntryLocalService;
 
 	@Reference
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
+
+	@Reference
 	private Portal _portal;
 
 	@Reference
@@ -1820,6 +1861,9 @@ public class LayoutLocalServiceWrapper
 				_sourceLayout, _targetLayout, _user.getUserId());
 
 			_copyLayoutSEOEntry(
+				_sourceLayout, _targetLayout, _user.getUserId());
+
+			_copyLayoutSEOStructuredData(
 				_sourceLayout, _targetLayout, _user.getUserId());
 
 			_copyLayoutClientExtensions(
