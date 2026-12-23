@@ -17,6 +17,7 @@ import React from 'react';
 
 import SharedIcon from '../../common/components/SharedIcon';
 import StatusLabel from '../../common/components/StatusLabel';
+import SubscribedAncestorFolderLink from '../../common/components/SubscribedAncestorFolderLink';
 import {openAssetUsageListModal} from '../../common/components/asset_usage/utils';
 import {AssetLibrary} from '../../common/types/AssetLibrary';
 import {
@@ -37,6 +38,7 @@ import {isSpaceMember} from '../../common/utils/isSpaceMember';
 import {openBulkActionConfirmationModal} from '../../common/utils/openBulkActionConfirmationModal';
 import {openCMSModal} from '../../common/utils/openCMSModal';
 import refreshOnContentChanged from '../../common/utils/refreshOnContentChanged';
+import {takeSelectedFolder} from '../../common/utils/selectedFolderStorage';
 import EditAssetCategoriesModalContent from '../categorization/modal/EditAssetCategoriesModalContent';
 import EditAssetTagsModalContent from '../categorization/modal/EditAssetTagsModalContent';
 import {defaultPermissionsBulkAction} from '../default_permission/BulkDefaultPermissionModalContent';
@@ -74,12 +76,15 @@ import {
 	openScheduleDateModal,
 } from './utils/createScheduleDateModalOpener';
 import {executeAsyncItemAction} from './utils/executeAsyncItemAction';
+import setFDSSearchInURL from './utils/setFDSSearchInURL';
 import styleDeleteAction from './utils/styleDeleteAction';
 import transformFDSBulkActions from './utils/transformFDSBulkActions';
 import transformViewsItemsProps from './utils/transformViewsItemProps';
 import GalleryView from './views/GalleryView';
 
 const FOLDER_ID_FILTER_REGEX = /^folderId eq (\d+)$/;
+
+const FOLDER_ID_PARAMETER_REGEX = /filter=folderId eq (\d+)\b/;
 
 export interface AdditionalAPIURLParametersTransformerArgs {
 	additionalAPIURLParameters: string;
@@ -181,6 +186,26 @@ export function additionalAPIURLParametersTransformer(
 	return `${prefixPart}${cleanedFilters.join(' and ')}`.trim();
 }
 
+export function addEntryClassPKFilter(
+	additionalAPIURLParameters: string | undefined,
+	entryClassPK: string
+) {
+	const entryClassPKFilter = `entryClassPK eq ${entryClassPK}`;
+
+	if (!additionalAPIURLParameters) {
+		return `filter=${entryClassPKFilter}`;
+	}
+
+	if (!additionalAPIURLParameters.includes('filter=')) {
+		return `${additionalAPIURLParameters}&filter=${entryClassPKFilter}`;
+	}
+
+	return additionalAPIURLParameters.replace(
+		'filter=',
+		`filter=${entryClassPKFilter} and `
+	);
+}
+
 export default function AssetsFDSPropsTransformer({
 	additionalProps,
 	bulkActions = [],
@@ -253,6 +278,21 @@ export default function AssetsFDSPropsTransformer({
 	const {additionalAPIURLParameters, ...remainingAdditionalProps} =
 		additionalProps || {};
 
+	const folderIdMatches = additionalAPIURLParameters?.match(
+		FOLDER_ID_PARAMETER_REGEX
+	);
+
+	const selectedFolder =
+		otherProps.id && folderIdMatches
+			? takeSelectedFolder(Number(folderIdMatches[1]))
+			: null;
+
+	if (selectedFolder && otherProps.id) {
+		setFDSSearchInURL(otherProps.id, selectedFolder.title);
+	}
+
+	let selectedFolderSearchActive = Boolean(selectedFolder);
+
 	const bulkActionAPIURL =
 		additionalAPIURLParameters && otherProps.apiURL
 			? `${otherProps.apiURL}${
@@ -268,7 +308,27 @@ export default function AssetsFDSPropsTransformer({
 	return {
 		...otherProps,
 		additionalAPIURLParameters,
-		additionalAPIURLParametersTransformer,
+		additionalAPIURLParametersTransformer: (
+			args: AdditionalAPIURLParametersTransformerArgs
+		) => {
+			const transformedAPIURLParameters =
+				additionalAPIURLParametersTransformer(args);
+
+			if (!selectedFolder || !selectedFolderSearchActive) {
+				return transformedAPIURLParameters;
+			}
+
+			if (args.searchParam !== selectedFolder.title) {
+				selectedFolderSearchActive = false;
+
+				return transformedAPIURLParameters;
+			}
+
+			return addEntryClassPKFilter(
+				transformedAPIURLParameters,
+				String(selectedFolder.id)
+			);
+		},
 		additionalProps: remainingAdditionalProps,
 		bulkActions: transformFDSBulkActions(bulkActions),
 		creationMenu: {
@@ -401,6 +461,29 @@ export default function AssetsFDSPropsTransformer({
 				} as IInternalRenderer,
 			],
 		},
+		defaultInfoPanelOpen: Boolean(selectedFolder),
+		defaultSelectedItems: selectedFolder
+			? [{embedded: {id: selectedFolder.id}, placeholder: true}]
+			: undefined,
+		getItemActionsHelpText: (item: ItemData) => {
+			const subscribedAncestorFolder =
+				item.embedded?.subscribedObjectEntryFolderBrief;
+
+			if (!subscribedAncestorFolder) {
+				return;
+			}
+
+			return sub(
+				Liferay.Language.get(
+					'this-folder-is-subscribed-through-x-folder-manage-subscription-from-there'
+				),
+				<SubscribedAncestorFolderLink
+					baseFolderViewURL={additionalProps.baseFolderViewURL}
+					key="link"
+					subscribedAncestorFolder={subscribedAncestorFolder}
+				/>
+			);
+		},
 		groupedFilters: getCMSItemSelectorGroupedFilters('scopeGroupId'),
 		hideManagementBarInEmptyState,
 		infoPanelComponent: (items: {items: ISearchAssetObjectEntry[]}) => (
@@ -465,6 +548,26 @@ export default function AssetsFDSPropsTransformer({
 							projectGroupExternalReferenceCode:
 								additionalProps.projectGroupExternalReferenceCode,
 						}),
+				};
+			}
+			else if (action?.data?.id === 'subscribe') {
+				return {
+					...action,
+					target: 'event',
+				};
+			}
+			else if (action?.data?.id === 'unsubscribe') {
+				return {
+					...action,
+					data: {...action.data, permissionKey: undefined},
+					href: undefined,
+					isDisabled: (item: any) => !item?.actions?.unsubscribe,
+					isVisible: (item: any) =>
+						Boolean(
+							item?.actions?.unsubscribe ||
+								item?.embedded?.subscribedObjectEntryFolderBrief
+						),
+					target: 'event',
 				};
 			}
 			else if (action?.data?.id === 'update-dates-menu') {
@@ -601,6 +704,40 @@ export default function AssetsFDSPropsTransformer({
 					successMessage: sub(
 						Liferay.Language.get('x-was-successfully-duplicated'),
 						`<strong>"${Liferay.Util.escapeHTML(itemData.title)}"</strong>`
+					),
+					url: href,
+				});
+			}
+			else if (
+				action?.data?.id === 'subscribe' ||
+				action?.data?.id === 'unsubscribe'
+			) {
+				const actionId: 'subscribe' | 'unsubscribe' = action.data.id;
+
+				const href = itemData.actions[actionId]?.href;
+
+				if (!href) {
+					return;
+				}
+
+				event?.preventDefault();
+
+				executeAsyncItemAction({
+					method: 'POST',
+					refreshData: loadData,
+					successMessage: sub(
+						actionId === 'subscribe'
+							? Liferay.Language.get(
+									'you-have-successfully-subscribed-to-x'
+								)
+							: Liferay.Language.get(
+									'you-have-successfully-unsubscribed-from-x'
+								),
+						getFormattedLabel(
+							itemData.title ||
+								itemData.embedded?.title ||
+								Liferay.Language.get('untitled-asset')
+						)
 					),
 					url: href,
 				});

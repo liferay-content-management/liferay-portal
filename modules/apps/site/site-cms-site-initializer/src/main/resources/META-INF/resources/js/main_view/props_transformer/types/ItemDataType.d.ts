@@ -16,6 +16,8 @@ interface ItemData {
 		'move-replace': Action;
 		replace: Action;
 		restore: Action;
+		subscribe: Action;
+		unsubscribe: Action;
 		update: Action;
 	};
 	embedded: {
@@ -38,6 +40,11 @@ interface ItemData {
 		parentObjectEntryFolderExternalReferenceCode?: string;
 		reviewDate?: string;
 		scopeId: number;
+		subscribedObjectEntryFolderBrief?: {
+			id: number;
+			parentObjectEntryFolderId?: number;
+			title: string;
+		};
 		systemProperties?: any;
 		title: string;
 		title_i18n: {[locale: string]: string};
