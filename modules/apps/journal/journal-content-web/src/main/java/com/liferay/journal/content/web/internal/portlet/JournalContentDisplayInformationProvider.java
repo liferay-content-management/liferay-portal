@@ -62,15 +62,16 @@ public class JournalContentDisplayInformationProvider
 	private long _getGroupId(
 		PortletPreferences portletPreferences, long scopeGroupId) {
 
-		String groupExternalReferenceCode = portletPreferences.getValue(
-			"groupExternalReferenceCode", null);
+		String articleGroupExternalReferenceCode = portletPreferences.getValue(
+			"articleGroupExternalReferenceCode", null);
 
-		if (Validator.isNull(groupExternalReferenceCode)) {
+		if (Validator.isNull(articleGroupExternalReferenceCode)) {
 			return scopeGroupId;
 		}
 
 		Group group = _groupLocalService.fetchGroupByExternalReferenceCode(
-			groupExternalReferenceCode, CompanyThreadLocal.getCompanyId());
+			articleGroupExternalReferenceCode,
+			CompanyThreadLocal.getCompanyId());
 
 		if (group == null) {
 			return scopeGroupId;

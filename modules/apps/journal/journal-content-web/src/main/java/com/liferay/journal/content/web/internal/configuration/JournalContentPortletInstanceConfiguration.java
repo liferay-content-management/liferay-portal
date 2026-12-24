@@ -26,6 +26,12 @@ public interface JournalContentPortletInstanceConfiguration {
 	@Meta.AD(name = "article-external-reference-code", required = false)
 	public String articleExternalReferenceCode();
 
+	@Meta.AD(name = "article-group-external-reference-code", required = false)
+	public String articleGroupExternalReferenceCode();
+
+	@Meta.AD(deflt = "0", name = "article-group-id", required = false)
+	public long articleGroupId();
+
 	@Meta.AD(name = "article-id", required = false)
 	public String articleId();
 
@@ -40,12 +46,6 @@ public interface JournalContentPortletInstanceConfiguration {
 
 	@Meta.AD(name = "enable-view-count-increment", required = false)
 	public boolean enableViewCountIncrement();
-
-	@Meta.AD(name = "group-external-reference-code", required = false)
-	public String groupExternalReferenceCode();
-
-	@Meta.AD(deflt = "0", name = "group-id", required = false)
-	public long groupId();
 
 	@Meta.AD(
 		deflt = "false", description = "sort-structures-by-name-help",

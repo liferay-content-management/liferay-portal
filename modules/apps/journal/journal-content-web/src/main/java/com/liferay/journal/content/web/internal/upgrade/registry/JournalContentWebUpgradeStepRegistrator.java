@@ -9,6 +9,7 @@ import com.liferay.dynamic.data.mapping.model.DDMStructure;
 import com.liferay.dynamic.data.mapping.service.DDMTemplateLocalService;
 import com.liferay.journal.content.web.internal.upgrade.v1_0_0.UpgradePortletId;
 import com.liferay.journal.content.web.internal.upgrade.v1_0_0.UpgradePortletPreferences;
+import com.liferay.journal.content.web.internal.upgrade.v2_0_0.JournalContentPortletInstanceConfigurationUpgradeProcess;
 import com.liferay.journal.service.JournalArticleLocalService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.language.Language;
@@ -20,6 +21,7 @@ import com.liferay.portal.kernel.upgrade.UpgradeProcessFactory;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.upgrade.registry.UpgradeStepRegistrator;
 
+import org.osgi.service.cm.ConfigurationAdmin;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 
@@ -60,6 +62,16 @@ public class JournalContentWebUpgradeStepRegistrator
 		registry.register(
 			"1.1.2", "1.1.3",
 			_getDeleteGroupExternalReferenceCodeUpgradeProcess("liveGroupId"));
+
+		registry.register(
+			"1.1.3", "2.0.0",
+			_getRenamePortletPreferenceValueUpgradeProcess(
+				"articleGroupExternalReferenceCode",
+				"groupExternalReferenceCode"),
+			_getRenamePortletPreferenceValueUpgradeProcess(
+				"articleGroupId", "groupId"),
+			new JournalContentPortletInstanceConfigurationUpgradeProcess(
+				_configurationAdmin));
 	}
 
 	private UpgradeProcess _getDeleteGroupExternalReferenceCodeUpgradeProcess(
@@ -81,8 +93,23 @@ public class JournalContentWebUpgradeStepRegistrator
 				"externalReferenceCode=PortletPreferenceValue.smallValue)"));
 	}
 
+	private UpgradeProcess _getRenamePortletPreferenceValueUpgradeProcess(
+		String newName, String oldName) {
+
+		return UpgradeProcessFactory.runSQL(
+			StringBundler.concat(
+				"update PortletPreferenceValue set name = '", newName,
+				"' where name = '", oldName, "' and portletPreferencesId in ",
+				"(select portletPreferencesId from PortletPreferences where ",
+				"portletId like 'com_liferay_journal_content_web_portlet_",
+				"JournalContentPortlet%')"));
+	}
+
 	@Reference
 	private ClassNameLocalService _classNameLocalService;
+
+	@Reference
+	private ConfigurationAdmin _configurationAdmin;
 
 	@Reference
 	private DDMTemplateLocalService _ddmTemplateLocalService;

@@ -190,7 +190,8 @@ public class LayoutTypeContentPerformanceTest {
 			portletPreferences.getValue("articleExternalReferenceCode", null));
 		Assert.assertEquals(
 			_group.getExternalReferenceCode(),
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 	}
 
 	private String _getLayoutContent(Layout layout, Locale locale)
@@ -222,7 +223,8 @@ public class LayoutTypeContentPerformanceTest {
 			"articleExternalReferenceCode",
 			journalArticle.getExternalReferenceCode());
 		portletPreferences.setValue(
-			"groupExternalReferenceCode", _group.getExternalReferenceCode());
+			"articleGroupExternalReferenceCode",
+			_group.getExternalReferenceCode());
 
 		portletPreferences.store();
 

@@ -148,27 +148,28 @@ public class JournalContentConfigurationAction
 			actionRequest, "ddmTemplateExternalReferenceCode",
 			ddmTemplateExternalReferenceCode);
 
-		String groupExternalReferenceCode = StringPool.BLANK;
+		String articleGroupExternalReferenceCode = StringPool.BLANK;
 
-		long groupId = _getArticleGroupId(actionRequest);
+		long articleGroupId = _getArticleGroupId(actionRequest);
 		Layout layout = themeDisplay.getLayout();
 
-		if ((groupId > 0) &&
-			((groupId != layout.getGroupId()) ||
-			 (groupId != _portal.getScopeGroupId(
+		if ((articleGroupId > 0) &&
+			((articleGroupId != layout.getGroupId()) ||
+			 (articleGroupId != _portal.getScopeGroupId(
 				 layout,
 				 ParamUtil.getString(actionRequest, "portletResource"))))) {
 
-			Group group = _groupLocalService.fetchGroup(groupId);
+			Group group = _groupLocalService.fetchGroup(articleGroupId);
 
 			if (group != null) {
-				groupExternalReferenceCode = group.getExternalReferenceCode();
+				articleGroupExternalReferenceCode =
+					group.getExternalReferenceCode();
 			}
 		}
 
 		setPreference(
-			actionRequest, "groupExternalReferenceCode",
-			groupExternalReferenceCode);
+			actionRequest, "articleGroupExternalReferenceCode",
+			articleGroupExternalReferenceCode);
 
 		String[] userToolAssetAddonEntryKeys = ParamUtil.getParameterValues(
 			actionRequest, "userToolAssetAddonEntryKeys");

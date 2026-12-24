@@ -110,7 +110,7 @@ public class UpdateArticleMVCActionCommandTest {
 		String portletResource = LayoutTestUtil.addPortletToLayout(
 			layout, JournalContentPortletKeys.JOURNAL_CONTENT,
 			HashMapBuilder.put(
-				"groupExternalReferenceCode",
+				"articleGroupExternalReferenceCode",
 				() -> {
 					Company company = _companyLocalService.getCompany(
 						_group1.getCompanyId());
@@ -162,7 +162,8 @@ public class UpdateArticleMVCActionCommandTest {
 			journalArticle2.getExternalReferenceCode(),
 			portletPreferences.getValue("articleExternalReferenceCode", null));
 		Assert.assertNull(
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 	}
 
 	@Test

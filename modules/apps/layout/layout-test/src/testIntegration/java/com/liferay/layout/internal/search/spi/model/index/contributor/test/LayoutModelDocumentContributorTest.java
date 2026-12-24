@@ -715,7 +715,8 @@ public class LayoutModelDocumentContributorTest {
 			portletPreferences.getValue("articleExternalReferenceCode", null));
 		Assert.assertEquals(
 			String.valueOf(journalArticle.getGroupId()),
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 	}
 
 	private void _assertReindex(String... expectedContents) throws Exception {
@@ -869,7 +870,7 @@ public class LayoutModelDocumentContributorTest {
 			"articleExternalReferenceCode",
 			journalArticle.getExternalReferenceCode());
 		portletPreferences.setValue(
-			"groupExternalReferenceCode",
+			"articleGroupExternalReferenceCode",
 			String.valueOf(journalArticle.getGroupId()));
 
 		portletPreferences.store();

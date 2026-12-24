@@ -85,8 +85,8 @@ test(
 				getWidgetDefinition({
 					id: getRandomString(),
 					widgetConfig: {
+						articleGroupId: String(site.id),
 						articleId: webContent.key,
-						groupId: String(site.id),
 					},
 					widgetName: WEB_CONTENT_DISPLAY_WIDGET,
 				}),
@@ -490,8 +490,8 @@ test(
 				getWidgetDefinition({
 					id: getRandomString(),
 					widgetConfig: {
+						articleGroupId: String(site.id),
 						articleId: webContent.key,
-						groupId: String(site.id),
 					},
 					widgetName: WEB_CONTENT_DISPLAY_WIDGET,
 				}),
@@ -599,8 +599,8 @@ test(
 				getWidgetDefinition({
 					id: getRandomString(),
 					widgetConfig: {
+						articleGroupId: String(stagingSite.id),
 						articleId: webContent.key,
-						groupId: String(stagingSite.id),
 					},
 					widgetName: WEB_CONTENT_DISPLAY_WIDGET,
 				}),
