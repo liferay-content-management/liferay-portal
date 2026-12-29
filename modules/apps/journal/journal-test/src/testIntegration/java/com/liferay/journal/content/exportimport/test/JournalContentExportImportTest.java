@@ -73,14 +73,9 @@ public class JournalContentExportImportTest
 			RandomTestUtil.randomString());
 	}
 
-	@Override
 	@Test
-	public void testExportImportAssetLinks() throws Exception {
-	}
-
-	@Test
-	@TestInfo({"LPD-98716", "LPD-119516"})
-	public void testExportImportGroupExternalReferenceCodeFromStagedGroup()
+	@TestInfo({"LPD-98716", "LPD-119516", "LPD-122867"})
+	public void testExportImportArticleGroupExternalReferenceCodeFromStagedGroup()
 		throws Exception {
 
 		StagingLocalServiceUtil.enableLocalStaging(
@@ -94,16 +89,35 @@ public class JournalContentExportImportTest
 				"articleExternalReferenceCode",
 				new String[] {RandomTestUtil.randomString()}
 			).put(
-				"groupExternalReferenceCode",
+				"articleGroupExternalReferenceCode",
 				new String[] {stagingGroup.getExternalReferenceCode()}
 			).build());
 
 		Assert.assertEquals(
 			group.getExternalReferenceCode(),
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 
 		JournalArticle article = JournalTestUtil.addArticle(
 			stagingGroup.getGroupId(), 0);
+
+		portletPreferences = getImportedPortletPreferences(
+			HashMapBuilder.put(
+				"articleGroupId",
+				new String[] {String.valueOf(stagingGroup.getGroupId())}
+			).put(
+				"articleId", new String[] {article.getArticleId()}
+			).build());
+
+		Assert.assertEquals(
+			article.getExternalReferenceCode(),
+			portletPreferences.getValue("articleExternalReferenceCode", null));
+		Assert.assertEquals(
+			group.getExternalReferenceCode(),
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
+		Assert.assertNull(portletPreferences.getValue("articleGroupId", null));
+		Assert.assertNull(portletPreferences.getValue("articleId", null));
 
 		portletPreferences = getImportedPortletPreferences(
 			HashMapBuilder.put(
@@ -119,7 +133,8 @@ public class JournalContentExportImportTest
 		Assert.assertNull(portletPreferences.getValue("articleId", null));
 		Assert.assertEquals(
 			group.getExternalReferenceCode(),
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 		Assert.assertNull(portletPreferences.getValue("groupId", null));
 
 		portletPreferences = getImportedPortletPreferences(
@@ -139,7 +154,8 @@ public class JournalContentExportImportTest
 		Assert.assertNull(portletPreferences.getValue("articleId", null));
 		Assert.assertEquals(
 			group.getExternalReferenceCode(),
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 		Assert.assertNull(portletPreferences.getValue("groupId", null));
 
 		String articleId = RandomTestUtil.randomString();
@@ -155,15 +171,16 @@ public class JournalContentExportImportTest
 		Assert.assertNull(
 			portletPreferences.getValue("articleExternalReferenceCode", null));
 		Assert.assertEquals(
-			articleId, portletPreferences.getValue("articleId", null));
-		Assert.assertEquals(
 			String.valueOf(stagingGroup.getGroupId()),
-			portletPreferences.getValue("groupId", null));
+			portletPreferences.getValue("articleGroupId", null));
+		Assert.assertEquals(
+			articleId, portletPreferences.getValue("articleId", null));
+		Assert.assertNull(portletPreferences.getValue("groupId", null));
 	}
 
 	@Test
-	@TestInfo("LPD-98716")
-	public void testExportImportGroupExternalReferenceCodeWithoutStaging()
+	@TestInfo({"LPD-98716", "LPD-122867"})
+	public void testExportImportArticleGroupExternalReferenceCodeWithoutStaging()
 		throws Exception {
 
 		StagingLocalServiceUtil.enableLocalStaging(
@@ -177,6 +194,21 @@ public class JournalContentExportImportTest
 				"articleExternalReferenceCode",
 				new String[] {RandomTestUtil.randomString()}
 			).put(
+				"articleGroupExternalReferenceCode",
+				new String[] {stagingGroup.getExternalReferenceCode()}
+			).build(),
+			false);
+
+		Assert.assertEquals(
+			stagingGroup.getExternalReferenceCode(),
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
+
+		portletPreferences = getImportedPortletPreferences(
+			HashMapBuilder.put(
+				"articleExternalReferenceCode",
+				new String[] {RandomTestUtil.randomString()}
+			).put(
 				"groupExternalReferenceCode",
 				new String[] {stagingGroup.getExternalReferenceCode()}
 			).build(),
@@ -184,7 +216,15 @@ public class JournalContentExportImportTest
 
 		Assert.assertEquals(
 			stagingGroup.getExternalReferenceCode(),
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
+		Assert.assertNull(
 			portletPreferences.getValue("groupExternalReferenceCode", null));
+	}
+
+	@Override
+	@Test
+	public void testExportImportAssetLinks() throws Exception {
 	}
 
 	@Test
@@ -377,7 +417,7 @@ public class JournalContentExportImportTest
 		try {
 			Assert.assertEquals(
 				companyGroup.getExternalReferenceCode(),
-				_getExportedGroupExternalReferenceCode(
+				_getExportedArticleGroupExternalReferenceCode(
 					companyGroup.getExternalReferenceCode()));
 		}
 		finally {
@@ -399,7 +439,7 @@ public class JournalContentExportImportTest
 		try {
 			Assert.assertEquals(
 				group.getExternalReferenceCode(),
-				_getExportedGroupExternalReferenceCode(
+				_getExportedArticleGroupExternalReferenceCode(
 					stagingGroup.getExternalReferenceCode()));
 
 			JournalArticle article = JournalTestUtil.addArticle(
@@ -420,7 +460,7 @@ public class JournalContentExportImportTest
 			Assert.assertNull(portletConfiguration.get("articleId"));
 			Assert.assertEquals(
 				group.getExternalReferenceCode(),
-				portletConfiguration.get("groupExternalReferenceCode"));
+				portletConfiguration.get("articleGroupExternalReferenceCode"));
 			Assert.assertNull(portletConfiguration.get("groupId"));
 		}
 		finally {
@@ -446,7 +486,7 @@ public class JournalContentExportImportTest
 		try {
 			Assert.assertEquals(
 				contentGroup.getExternalReferenceCode(),
-				_getExportedGroupExternalReferenceCode(
+				_getExportedArticleGroupExternalReferenceCode(
 					stagingGroup.getExternalReferenceCode()));
 		}
 		finally {
@@ -480,7 +520,7 @@ public class JournalContentExportImportTest
 		try {
 			Assert.assertEquals(
 				remoteGroupExternalReferenceCode,
-				_getExportedGroupExternalReferenceCode(
+				_getExportedArticleGroupExternalReferenceCode(
 					group.getExternalReferenceCode()));
 		}
 		finally {
@@ -499,12 +539,12 @@ public class JournalContentExportImportTest
 
 		Assert.assertEquals(
 			stagingGroup.getExternalReferenceCode(),
-			_getExportedGroupExternalReferenceCode(
+			_getExportedArticleGroupExternalReferenceCode(
 				stagingGroup.getExternalReferenceCode()));
 	}
 
 	@Test
-	@TestInfo("LPD-109596")
+	@TestInfo({"LPD-109596", "LPD-122867"})
 	public void testImportPortletConfigurationWithCompanyGroup()
 		throws Exception {
 
@@ -514,7 +554,7 @@ public class JournalContentExportImportTest
 		String portletId = LayoutTestUtil.addPortletToLayout(
 			TestPropsValues.getUserId(), layout, getPortletId(), "column-1",
 			HashMapBuilder.put(
-				"groupExternalReferenceCode",
+				"articleGroupExternalReferenceCode",
 				new String[] {companyGroup.getExternalReferenceCode()}
 			).build());
 
@@ -527,7 +567,7 @@ public class JournalContentExportImportTest
 
 			Assert.assertEquals(
 				companyGroup.getExternalReferenceCode(),
-				portletConfiguration.get("groupExternalReferenceCode"));
+				portletConfiguration.get("articleGroupExternalReferenceCode"));
 
 			importedLayout = LayoutTestUtil.addTypePortletLayout(importedGroup);
 
@@ -544,7 +584,34 @@ public class JournalContentExportImportTest
 
 		Assert.assertEquals(
 			companyGroup.getExternalReferenceCode(),
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
+
+		portletId = getPortletId();
+
+		_portletPreferencesPortletConfigurationImporter.
+			importPortletConfiguration(
+				importedLayout.getPlid(), portletId,
+				HashMapBuilder.<String, Object>put(
+					"groupExternalReferenceCode",
+					companyGroup.getExternalReferenceCode()
+				).put(
+					"groupId", String.valueOf(companyGroup.getGroupId())
+				).build());
+
+		portletPreferences = LayoutTestUtil.getPortletPreferences(
+			importedLayout, portletId);
+
+		Assert.assertEquals(
+			companyGroup.getExternalReferenceCode(),
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
+		Assert.assertEquals(
+			String.valueOf(companyGroup.getGroupId()),
+			portletPreferences.getValue("articleGroupId", null));
+		Assert.assertNull(
 			portletPreferences.getValue("groupExternalReferenceCode", null));
+		Assert.assertNull(portletPreferences.getValue("groupId", null));
 	}
 
 	private String _addPortletToLayout(JournalArticle article)
@@ -600,18 +667,18 @@ public class JournalContentExportImportTest
 				importedGroup.getGroupId(), article.getExternalReferenceCode());
 	}
 
-	private Object _getExportedGroupExternalReferenceCode(
-			String groupExternalReferenceCode)
+	private Object _getExportedArticleGroupExternalReferenceCode(
+			String articleGroupExternalReferenceCode)
 		throws Exception {
 
 		Map<String, Object> portletConfiguration =
 			_getExportedPortletConfiguration(
 				HashMapBuilder.put(
-					"groupExternalReferenceCode",
-					new String[] {groupExternalReferenceCode}
+					"articleGroupExternalReferenceCode",
+					new String[] {articleGroupExternalReferenceCode}
 				).build());
 
-		return portletConfiguration.get("groupExternalReferenceCode");
+		return portletConfiguration.get("articleGroupExternalReferenceCode");
 	}
 
 	private Map<String, Object> _getExportedPortletConfiguration(

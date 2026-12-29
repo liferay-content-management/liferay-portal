@@ -359,7 +359,7 @@ public class JournalArticleStagedModelDataHandlerTest
 			"articleExternalReferenceCode",
 			journalArticle.getExternalReferenceCode());
 		portletPreferences.setValue(
-			"groupExternalReferenceCode",
+			"articleGroupExternalReferenceCode",
 			stagingGroup.getExternalReferenceCode());
 
 		_portletPreferencesLocalService.addPortletPreferences(

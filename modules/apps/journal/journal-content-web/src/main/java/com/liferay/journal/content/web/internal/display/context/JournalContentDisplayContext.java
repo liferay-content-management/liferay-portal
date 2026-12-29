@@ -275,20 +275,21 @@ public class JournalContentDisplayContext {
 
 		_articleGroupId = ParamUtil.getLong(
 			_portletRequest, "groupId",
-			_journalContentPortletInstanceConfiguration.groupId());
+			_journalContentPortletInstanceConfiguration.articleGroupId());
 
 		if (_articleGroupId > 0) {
 			return _articleGroupId;
 		}
 
-		String groupExternalReferenceCode =
+		String articleGroupExternalReferenceCode =
 			_journalContentPortletInstanceConfiguration.
-				groupExternalReferenceCode();
+				articleGroupExternalReferenceCode();
 
-		if (Validator.isNotNull(groupExternalReferenceCode)) {
+		if (Validator.isNotNull(articleGroupExternalReferenceCode)) {
 			Group group =
 				GroupLocalServiceUtil.fetchGroupByExternalReferenceCode(
-					groupExternalReferenceCode, _themeDisplay.getCompanyId());
+					articleGroupExternalReferenceCode,
+					_themeDisplay.getCompanyId());
 
 			if (group != null) {
 				_articleGroupId = group.getGroupId();
@@ -619,12 +620,14 @@ public class JournalContentDisplayContext {
 
 		Group group = _themeDisplay.getScopeGroup();
 
-		String groupExternalReferenceCode = GetterUtil.getString(
-			portletPreferences.getValue("groupExternalReferenceCode", null));
+		String articleGroupExternalReferenceCode = GetterUtil.getString(
+			portletPreferences.getValue(
+				"articleGroupExternalReferenceCode", null));
 
-		if (Validator.isNotNull(groupExternalReferenceCode)) {
+		if (Validator.isNotNull(articleGroupExternalReferenceCode)) {
 			group = GroupLocalServiceUtil.fetchGroupByExternalReferenceCode(
-				groupExternalReferenceCode, _themeDisplay.getCompanyId());
+				articleGroupExternalReferenceCode,
+				_themeDisplay.getCompanyId());
 		}
 
 		if (group == null) {

@@ -251,7 +251,8 @@ public class LayoutPortletExportImportTest extends BaseExportImportTestCase {
 		Assert.assertNotNull(
 			_journalArticleLocalService.fetchArticle(
 				GetterUtil.getLong(
-					portletPreferences.getValue("groupId", StringPool.BLANK)),
+					portletPreferences.getValue(
+						"articleGroupId", StringPool.BLANK)),
 				journalArticle.getArticleId()));
 	}
 

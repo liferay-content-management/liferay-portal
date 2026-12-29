@@ -4861,6 +4861,9 @@ public class DataFactory {
 				portletPreferencesModel, "articleExternalReferenceCode", 0,
 				journalArticleModel.getUuid()),
 			newPortletPreferenceValueModel(
+				portletPreferencesModel, "articleGroupExternalReferenceCode", 0,
+				groupModel.getUuid()),
+			newPortletPreferenceValueModel(
 				portletPreferencesModel, "assetEntryId", 0,
 				String.valueOf(_journalArticleAssetEntryModel.getEntryId())),
 			newPortletPreferenceValueModel(
@@ -4872,9 +4875,6 @@ public class DataFactory {
 			newPortletPreferenceValueModel(
 				portletPreferencesModel, "enableViewCountIncrement", 0,
 				"false"),
-			newPortletPreferenceValueModel(
-				portletPreferencesModel, "groupExternalReferenceCode", 0,
-				groupModel.getUuid()),
 			newPortletPreferenceValueModel(
 				portletPreferencesModel, "userToolAssetAddonEntryKeys", 0,
 				"false"));

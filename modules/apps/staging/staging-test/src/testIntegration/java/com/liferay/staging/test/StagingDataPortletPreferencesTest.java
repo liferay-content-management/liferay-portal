@@ -72,7 +72,7 @@ public class StagingDataPortletPreferencesTest
 			"articleExternalReferenceCode",
 			new String[] {journalArticle.getExternalReferenceCode()}
 		).put(
-			"groupExternalReferenceCode",
+			"articleGroupExternalReferenceCode",
 			new String[] {stagingGroup.getExternalReferenceCode()}
 		).build();
 

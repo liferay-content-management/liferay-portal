@@ -106,7 +106,8 @@ public class DeleteSegmentsExperienceMVCActionCommandTest {
 			journalArticle.getExternalReferenceCode());
 
 		portletPreferences.setValue(
-			"groupExternalReferenceCode", _group.getExternalReferenceCode());
+			"articleGroupExternalReferenceCode",
+			_group.getExternalReferenceCode());
 
 		portletPreferences.store();
 

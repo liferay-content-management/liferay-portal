@@ -526,8 +526,8 @@ test(
 					widgetConfig: {
 						articleExternalReferenceCode:
 							webContent.externalReferenceCode,
+						articleGroupId: String(siteA.id),
 						articleId: webContent.articleId,
-						groupId: String(siteA.id),
 					},
 					widgetName:
 						'com_liferay_journal_content_web_portlet_JournalContentPortlet',

@@ -104,7 +104,8 @@ public class JournalContentPortlet extends MVCPortlet {
 		long articleGroupId = 0;
 
 		String articleGroupExternalReferenceCode = PrefsParamUtil.getString(
-			portletPreferences, renderRequest, "groupExternalReferenceCode");
+			portletPreferences, renderRequest,
+			"articleGroupExternalReferenceCode");
 
 		if (Validator.isNotNull(articleGroupExternalReferenceCode)) {
 			Group group = _groupLocalService.fetchGroupByExternalReferenceCode(
@@ -346,7 +347,7 @@ public class JournalContentPortlet extends MVCPortlet {
 	private PortletRegistry _portletRegistry;
 
 	@Reference(
-		target = "(&(release.bundle.symbolic.name=com.liferay.journal.content.web)(&(release.schema.version>=1.0.0)(!(release.schema.version>=2.0.0))))"
+		target = "(&(release.bundle.symbolic.name=com.liferay.journal.content.web)(&(release.schema.version>=2.0.0)(!(release.schema.version>=3.0.0))))"
 	)
 	private Release _release;
 
